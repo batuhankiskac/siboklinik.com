@@ -2,6 +2,7 @@
 // server-only içermez; birim testlerinde doğrudan kullanılabilir.
 import type {
   Article,
+  ArticleStatus,
   ArticleSummary,
   Video,
 } from "@/types/content";
@@ -49,6 +50,21 @@ export function imageUrl(data: RawDocument): string | null {
   return optionalText(data.imageUrl) ?? optionalText(data.image);
 }
 
+const KNOWN_STATUSES: readonly string[] = ["pending", "scheduled", "rejected"];
+
+// Missing/null status means a legacy doc; unknown values fail closed.
+export function parseStatus(raw: unknown): ArticleStatus | "invalid" | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw === "string" && KNOWN_STATUSES.includes(raw)) {
+    return raw as ArticleStatus;
+  }
+  return "invalid";
+}
+
+function nullableText(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
 export function toArticleSummary(
   id: string,
   data: RawDocument,
@@ -60,6 +76,19 @@ export function toArticleSummary(
     imageUrl: imageUrl(data),
     createdAt: isoDate(data.createdAt),
     updatedAt: isoDate(data.updatedAt),
+    status: parseStatus(data.status),
+    publishAt: isoDate(data.publishAt),
+    slug: nullableText(data.slug),
+    seoTitle: nullableText(data.seoTitle),
+    metaDescription: nullableText(data.metaDescription),
+    keywords: Array.isArray(data.keywords)
+      ? data.keywords.filter((k): k is string => typeof k === "string")
+      : [],
+    source: nullableText(data.source),
+    reviewNote: nullableText(data.reviewNote),
+    revisionOf: nullableText(data.revisionOf),
+    revisedAs: nullableText(data.revisedAs),
+    approvedAt: isoDate(data.approvedAt),
   };
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
+import { effectivePublishedAt } from "@/lib/article-status";
 import type { ArticleSummary } from "@/types/content";
 import ArrowIcon from "./ArrowIcon";
 import CardMedia from "./CardMedia";
@@ -18,6 +19,8 @@ export default function ArticleCard({
   article,
   basePath = "/makaleler",
 }: ArticleCardProps) {
+  // Show the publication date (publishAt, else createdAt).
+  const published = effectivePublishedAt(article);
 
   return (
     <article className={styles.card}>
@@ -34,9 +37,9 @@ export default function ArticleCard({
             article.imageUrl ? styles.content : `${styles.content} ${styles.textOnly}`
           }
         >
-          {article.createdAt && (
-            <time className={styles.date} dateTime={article.createdAt}>
-              {formatDate(article.createdAt)}
+          {published && (
+            <time className={styles.date} dateTime={published}>
+              {formatDate(published)}
             </time>
           )}
           <h2 className={styles.title}>{article.title}</h2>
