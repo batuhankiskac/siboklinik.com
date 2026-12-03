@@ -25,7 +25,8 @@ export default function ArticleCard({
   return (
     <article className={styles.card}>
       <Link
-        href={`${basePath}/${article.slug || article.id}`}
+        // Only articles have public slugs; static sections (belirtiler) use ids.
+        href={`${basePath}/${basePath === "/makaleler" ? article.slug || article.id : article.id}`}
         className={styles.anchor}
         aria-label={`${article.title} yazısını oku`}
       >
