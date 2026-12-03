@@ -7,8 +7,11 @@ import { formatDate } from "@/lib/format";
 import {
   allowedImageSrc,
   citationParts,
+  cleanCitation,
   EXTERNAL_LINK,
+  sitePath,
 } from "@/lib/markdown-media";
+import { jsonLd } from "@/lib/schema";
 import ExternalLink from "./ExternalLink";
 import styles from "./ContentDetail.module.css";
 
@@ -23,6 +26,12 @@ interface ContentDetailProps {
   date?: string | null;
   markdown: string;
   citations?: string[];
+  // Sayfaya özel JSON-LD (bkz. lib/schema.ts articleSchema).
+  schema?: object;
+  // Makale altında gösterilen bağlamsal iç bağlantılar (ilgili makaleler).
+  related?: { href: string; title: string }[];
+  // /iletisim sayfasına randevu çağrısı gösterir.
+  contactCta?: boolean;
 }
 
 export default function ContentDetail({
@@ -35,9 +44,18 @@ export default function ContentDetail({
   date,
   markdown,
   citations = [],
+  schema,
+  related = [],
+  contactCta = false,
 }: ContentDetailProps) {
   return (
     <main id="main-content" className={styles.page}>
+      {schema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd(schema) }}
+        />
+      )}
       <article>
         <header className={styles.header}>
           <Link href={backHref} className={styles.backLink}>
@@ -93,6 +111,15 @@ export default function ContentDetail({
                 // react-markdown'ın verdiği `node` DOM'a aktarılmaz.
                 a: ({ node, href, children, ...props }) => {
                   void node;
+                  // Sitenin kendi alan adına verilen tam adresler iç bağlantıdır.
+                  const internal = href ? sitePath(href) : null;
+                  if (internal) {
+                    return (
+                      <Link href={internal} {...props}>
+                        {children}
+                      </Link>
+                    );
+                  }
                   if (href && EXTERNAL_LINK.test(href)) {
                     return (
                       <ExternalLink href={href} {...props}>
@@ -153,7 +180,7 @@ export default function ContentDetail({
                     key={`${citation}-${index}`}
                     className={styles.citationItem}
                   >
-                    {citationParts(citation).map((part, partIndex) =>
+                    {citationParts(cleanCitation(citation)).map((part, partIndex) =>
                       EXTERNAL_LINK.test(part) ? (
                         <ExternalLink key={`${part}-${partIndex}`} href={part}>
                           {part}
@@ -166,6 +193,29 @@ export default function ContentDetail({
                 ))}
               </ol>
             </section>
+          )}
+
+          {related.length > 0 && (
+            <nav className={styles.related} aria-labelledby="related-articles">
+              <h2 id="related-articles" className={styles.citationsTitle}>
+                İlgili Makaleler
+              </h2>
+              <ul className={styles.relatedList}>
+                {related.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href}>{item.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
+          {contactCta && (
+            <p className={styles.contactCta}>
+              Bu konudaki sorularınız için{" "}
+              <Link href="/iletisim">iletişim sayfasından</Link> randevu
+              alabilirsiniz.
+            </p>
           )}
 
           <div className={styles.end}>

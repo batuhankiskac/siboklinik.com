@@ -9,6 +9,7 @@ import contactData from "@/data/contact.json";
 import siteData from "@/data/site.json";
 import { CONSENT_DEFAULT_SCRIPT } from "@/lib/consent";
 import { SITE_NAME } from "@/lib/metadata";
+import { CLINIC_ID, jsonLd, MAP_URL, OPENING_HOURS } from "@/lib/schema";
 import { SITE_URL } from "@/lib/site";
 import styles from "./layout.module.css";
 
@@ -35,6 +36,7 @@ const physicianSchema = {
 const clinicSchema = {
   "@context": "https://schema.org",
   "@type": ["MedicalClinic", "MedicalBusiness"],
+  "@id": CLINIC_ID,
   name: SITE_NAME,
   description: siteData.seo.home.description,
   url: SITE_URL,
@@ -44,6 +46,9 @@ const clinicSchema = {
     "@type": "PostalAddress",
     ...contactData.addressParts,
   },
+  // Muayenehane saatleri (contact.json workingHours ile aynı) ve harita bağlantısı.
+  openingHoursSpecification: OPENING_HOURS,
+  hasMap: MAP_URL,
   medicalSpecialty: ["Endocrine", "PrimaryCare"],
   founder: physicianSchema,
   employee: [physicianSchema],
@@ -63,7 +68,7 @@ export default function SiteLayout({
       </a>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(clinicSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(clinicSchema) }}
       />
       <Header />
       {/* Gezinmede sayfa içeriği yumuşak geçişle değişir (globals.css: .page). */}

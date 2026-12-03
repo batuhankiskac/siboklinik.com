@@ -25,7 +25,7 @@ export default function ArticleCard({
   return (
     <article className={styles.card}>
       <Link
-        href={`${basePath}/${article.id}`}
+        href={`${basePath}/${article.slug || article.id}`}
         className={styles.anchor}
         aria-label={`${article.title} yazısını oku`}
       >

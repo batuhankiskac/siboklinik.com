@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+import { assignSlugs, baseSlug, isValidSlug, slugify } from "@/lib/slug";
+import { relatedArticles } from "@/lib/related";
+import { citationParts, cleanCitation } from "@/lib/markdown-media";
+import { excerpt, stripMarkdown } from "@/lib/text";
+import { extractYoutubeId } from "@/lib/youtube";
+import { pageMetadata, SITE_NAME } from "@/lib/metadata";
+
+describe("slugify", () => {
+  it("Türkçe karakterleri ASCII'ye çevirir", () => {
+    expect(slugify("Nöralterapi Kimlere Yapılmaz? Olası Yan Etkiler")).toBe(
+      "noralterapi-kimlere-yapilmaz-olasi-yan-etkiler",
+    );
+    expect(slugify("İNSÜLİN DİRENCİ ve Çölyak Şüphesi")).toBe(
+      "insulin-direnci-ve-colyak-suphesi",
+    );
+  });
+
+  it("uzun başlığı kelime sınırında 80 karakterde keser", () => {
+    const slug = slugify("kelime ".repeat(40));
+    expect(slug.length).toBeLessThanOrEqual(80);
+    expect(slug.endsWith("-")).toBe(false);
+    expect(isValidSlug(slug)).toBe(true);
+  });
+
+  it("geçersiz kayıtlı slug yerine başlıktan türetir", () => {
+    expect(baseSlug({ id: "X1", title: "Ozon Nedir", slug: "Bad Slug" })).toBe("ozon-nedir");
+    expect(baseSlug({ id: "X1", title: "Ozon Nedir", slug: "ozon" })).toBe("ozon");
+    expect(baseSlug({ id: "AbC", title: "???" })).toBe("abc");
+  });
+});
+
+describe("assignSlugs", () => {
+  it("çakışmada en eski makale yalın slug'ı alır, sonrakiler -2, -3", () => {
+    const slugs = assignSlugs([
+      { id: "c", title: "SIBO Nedir", createdAt: "2026-03-01" },
+      { id: "a", title: "SIBO Nedir", createdAt: "2026-01-01" },
+      { id: "b", title: "sibo nedir", createdAt: "2026-02-01" },
+    ]);
+    expect(slugs.get("a")).toBe("sibo-nedir");
+    expect(slugs.get("b")).toBe("sibo-nedir-2");
+    expect(slugs.get("c")).toBe("sibo-nedir-3");
+  });
+
+  it("türetilmiş slug kayıtlı slug'la çakışınca da benzersiz kalır", () => {
+    const slugs = assignSlugs([
+      { id: "a", title: "Başka Başlık", slug: "ozon-nedir", createdAt: "2026-01-01" },
+      { id: "b", title: "Ozon Nedir", createdAt: "2026-02-01" },
+    ]);
+    expect(new Set(slugs.values()).size).toBe(2);
+    expect(slugs.get("a")).toBe("ozon-nedir");
+  });
+});
+
+describe("relatedArticles", () => {
+  const all = [
+    { id: "1", title: "Tiroid Nodülü Belirtileri" },
+    { id: "2", title: "Diyabet Diyeti" },
+    { id: "3", title: "Hashimoto Tiroiditi ve Tiroid Hormonları" },
+    { id: "4", title: "Kolesterol Yüksekliği" },
+  ];
+
+  it("ortak anlamlı kelimesi olanları öne alır, kendisini hariç tutar", () => {
+    const result = relatedArticles({ id: "1", title: "Tiroid Nodülü Belirtileri" }, all, 2);
+    expect(result.map((a) => a.id)).toEqual(["3", "2"]);
+  });
+
+  it("eşleşme yoksa en yenilere düşer", () => {
+    const result = relatedArticles({ id: "x", title: "Hacamat" }, all, 3);
+    expect(result.map((a) => a.id)).toEqual(["1", "2", "3"]);
+  });
+});
+
+describe("kaynakça (BH-1)", () => {
+  it("sonu ) ile biten dengeli parantezli URL'yi kesmez", () => {
+    expect(citationParts("Bkz. https://tr.wikipedia.org/wiki/Foo_(bar) ve")).toEqual([
+      "Bkz. ",
+      "https://tr.wikipedia.org/wiki/Foo_(bar)",
+      " ve",
+    ]);
+  });
+
+  it("cümleyi kapatan parantezi URL'ye katmaz", () => {
+    expect(citationParts("(bkz. https://x.com/a)")).toEqual([
+      "(bkz. ",
+      "https://x.com/a",
+      ")",
+    ]);
+  });
+
+  it("ham numara ve markdown vurgularını temizler, URL'ye dokunmaz", () => {
+    expect(
+      cleanCitation("1.  **Bocci V, et al.** *Ozone therapy*. https://doi.org/10.1/a_b_c"),
+    ).toBe("Bocci V, et al. Ozone therapy. https://doi.org/10.1/a_b_c");
+  });
+});
+
+describe("stripMarkdown (BH-2)", () => {
+  it("parantezli bağlantı adresinden artık ) bırakmaz", () => {
+    expect(stripMarkdown("[a](https://x.com/Foo_(bar)) sonra")).toBe("a sonra");
+    expect(excerpt("![g](https://x.com/i_(1).png) metin")).toBe("g metin");
+  });
+});
+
+describe("extractYoutubeId (BH-3)", () => {
+  const id = "dQw4w9WgXcQ";
+  it.each([
+    `youtube.com/watch?v=${id}`,
+    `www.youtube.com/watch?v=${id}`,
+    `https://www.youtube-nocookie.com/embed/${id}`,
+    `https://m.youtu.be/${id}`,
+    `https://youtube.com/v/${id}`,
+    `  https://youtu.be/${id}  `,
+  ])("kabul eder: %s", (input) => {
+    expect(extractYoutubeId(input)).toBe(id);
+  });
+
+  it.each([
+    `https://notyoutube.com/watch?v=${id}`,
+    `javascript://youtube.com/watch?v=${id}`,
+    `ftp://youtube.com/watch?v=${id}`,
+  ])("reddeder: %s", (input) => {
+    expect(extractYoutubeId(input)).toBeNull();
+  });
+});
+
+describe("pageMetadata başlık uzunluğu", () => {
+  it("kısa başlığa site adını ekler", () => {
+    const meta = pageMetadata({ title: "Makaleler", description: "d", path: "/makaleler" });
+    expect(meta.title).toBe("Makaleler");
+    expect(meta.openGraph?.title).toBe(`Makaleler | ${SITE_NAME}`);
+  });
+
+  it("site adıyla 65 karakteri aşan başlığı site adı olmadan kullanır", () => {
+    const title = "Hashimoto Tiroiditi Belirtileri, Tahlilleri ve Takip Süreci";
+    const meta = pageMetadata({ title, description: "d", path: "/x" });
+    expect(meta.title).toEqual({ absolute: title });
+    expect(meta.openGraph?.title).toBe(title);
+  });
+});
+
+describe("sitePath (site içi bağlantılar)", () => {
+  it("sitenin kendi alan adını göreli yola çevirir, dışını bırakır", async () => {
+    const { sitePath } = await import("@/lib/markdown-media");
+    expect(sitePath("https://siboklinik.com/makaleler/a?x=1#b")).toBe("/makaleler/a?x=1#b");
+    expect(sitePath("https://www.siboklinik.com/belirtiler")).toBe("/belirtiler");
+    expect(sitePath("https://example.com/a")).toBeNull();
+    expect(sitePath("https://siboklinik.com.evil.com/a")).toBeNull();
+  });
+});
+
+describe("makale yapılandırılmış verisi", () => {
+  it("MedicalWebPage, Article ve BreadcrumbList üretir; kliniğe @id ile başvurur", async () => {
+    const { articleSchema, CLINIC_ID } = await import("@/lib/schema");
+    const schema = articleSchema({
+      path: "/makaleler/sibo-nedir",
+      title: "SIBO Nedir",
+      description: "Açıklama",
+      imageUrl: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+      citations: ["Kaynak 1"],
+    });
+    const graph = schema["@graph"] as { "@type": string; [key: string]: unknown }[];
+    expect(graph.map((node) => node["@type"])).toEqual(["MedicalWebPage", "Article"]);
+    const page = graph[0] as unknown as { breadcrumb: { "@type": string } };
+    expect(page.breadcrumb["@type"]).toBe("BreadcrumbList");
+    const article = graph[1] as unknown as { publisher: unknown; author: { name: string } };
+    expect(article.publisher).toEqual({ "@id": CLINIC_ID });
+    expect(article.author.name).toBe("Prof. Dr. Muharrem Kıskaç");
+  });
+
+  it("jsonLd '<' karakterini kaçırır", async () => {
+    const { jsonLd } = await import("@/lib/schema");
+    const out = jsonLd({ a: "</script><b>" });
+    expect(out).not.toContain("<");
+    expect(JSON.parse(out).a).toBe("</script><b>");
+  });
+
+  it("MedicalClinic düğümü @id, çalışma saatleri ve harita içerir", async () => {
+    const { readFileSync } = await import("node:fs");
+    const layout = readFileSync("src/app/(site)/layout.tsx", "utf8");
+    expect(layout).toMatch(/"@id": CLINIC_ID/);
+    expect(layout).toMatch(/openingHoursSpecification: OPENING_HOURS/);
+    expect(layout).toMatch(/hasMap: MAP_URL/);
+  });
+});

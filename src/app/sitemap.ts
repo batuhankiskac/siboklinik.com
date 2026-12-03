@@ -57,6 +57,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : []),
     ...symptoms.map((symptom) => detailRoute(`/belirtiler/${symptom.id}`, symptom)),
     ...services.map((service) => detailRoute(`/hizmetler/${service.id}`, service)),
-    ...articles.map((article) => detailRoute(`/makaleler/${article.id}`, article)),
+    ...articles.map((article) => detailRoute(`/makaleler/${article.slug || article.id}`, article)),
   ];
 }

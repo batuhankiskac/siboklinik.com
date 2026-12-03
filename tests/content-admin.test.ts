@@ -487,3 +487,44 @@ describe("onay sunucu eylemleri (AC12)", () => {
     expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.any(String));
   });
 });
+
+describe("saveContent kalıcı makale slug'ı (SEO)", () => {
+  it("yeni makalede başlıktan slug yazar", async () => {
+    await expect(
+      saveContent(articleCollection, null, form({ ...articleFields, title: "Şeker Hastalığı Nedir?" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/makaleler");
+    expect(mocks.set.mock.calls[0][0]).toMatchObject({ slug: "seker-hastaligi-nedir" });
+  });
+
+  it("slug'sız makale düzenlenince ÖNCEKİ başlığın slug'ı dondurulur", async () => {
+    mocks.tx.get.mockResolvedValue({
+      exists: true,
+      data: () => ({ title: "Eski Başlık" }),
+    });
+    await expect(
+      saveContent(articleCollection, "doc-1", form({ ...articleFields, title: "Yeni Başlık" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/makaleler");
+    expect(mocks.tx.update.mock.calls[0][1]).toMatchObject({
+      title: "Yeni Başlık",
+      slug: "eski-baslik",
+    });
+  });
+
+  it("geçerli slug'ı olan makalede slug'a dokunmaz", async () => {
+    mocks.tx.get.mockResolvedValue({
+      exists: true,
+      data: () => ({ title: "Eski", slug: "kayitli-slug" }),
+    });
+    await expect(
+      saveContent(articleCollection, "doc-1", form({ ...articleFields, title: "Yeni" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/makaleler");
+    expect(Object.keys(mocks.tx.update.mock.calls[0][1])).not.toContain("slug");
+  });
+
+  it("video koleksiyonunda slug yazılmaz", async () => {
+    await expect(
+      saveContent(videoCollection, null, form({ title: "Video", url: "https://youtu.be/dQw4w9WgXcQ" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/videolar");
+    expect(Object.keys(mocks.set.mock.calls[0][0])).not.toContain("slug");
+  });
+});

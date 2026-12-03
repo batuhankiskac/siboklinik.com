@@ -5,6 +5,8 @@ export const SITE_NAME = site.brand.siteName;
 
 const DOCTOR_NAME = site.brand.doctorName;
 
+const MAX_TITLE_WITH_SITE_NAME = 65;
+
 const FALLBACK_IMAGE = { url: "/og.jpg", width: 1200, height: 630 };
 
 type PageMetadataOptions = {
@@ -30,8 +32,13 @@ export function pageMetadata({
   modifiedTime,
 }: PageMetadataOptions): Metadata {
   // Marka veya hekim adını zaten içeren başlıklar (ör. site.json seo metinleri)
-  // şablonsuz kullanılır; aksi halde marka adı iki kez yazılır.
-  const hasSiteName = title.includes(SITE_NAME) || title.includes(DOCTOR_NAME);
+  // şablonsuz kullanılır; aksi halde marka adı iki kez yazılır. Site adı
+  // eklenince arama sonucunda kesilecek kadar uzun başlıklar da (> 65 karakter)
+  // site adı olmadan kullanılır; anahtar kelimeler görünür kalır.
+  const hasSiteName =
+    title.includes(SITE_NAME) ||
+    title.includes(DOCTOR_NAME) ||
+    `${title} | ${SITE_NAME}`.length > MAX_TITLE_WITH_SITE_NAME;
   const fullTitle = hasSiteName ? title : `${title} | ${SITE_NAME}`;
   const images = image ? [{ url: image }] : [FALLBACK_IMAGE];
 
