@@ -101,3 +101,40 @@
 .secondary {
   composes: button ghost from "../styles/button.module.css";
 }
+
+/* Küçük ekran: bant kompakt kalır, sayfa içeriğini ve düğmeleri örtmez. */
+@media (max-width: 640px) {
+  .banner:not([aria-modal="true"]) {
+    left: 0.5rem;
+    width: calc(100vw - 1rem);
+    bottom: calc(0.5rem + var(--mobile-bar-h, 0px));
+    max-height: 40dvh;
+    padding: 0.75rem;
+  }
+
+  .banner:not([aria-modal="true"]) p {
+    margin-bottom: 0.6rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .banner:not([aria-modal="true"]) .header {
+    margin-bottom: 0.25rem;
+  }
+
+  .banner:not([aria-modal="true"]) .title {
+    font-size: 1rem;
+  }
+
+  .banner:not([aria-modal="true"]) .actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .banner:not([aria-modal="true"]) .primary,
+  .banner:not([aria-modal="true"]) .secondary {
+    --btn-px: 0.5rem;
+    min-height: 44px;
+    font-size: 0.875rem;
+  }
+}

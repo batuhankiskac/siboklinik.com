@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { formatDate } from "@/lib/format";
 import {
@@ -12,6 +12,7 @@ import {
   sitePath,
 } from "@/lib/markdown-media";
 import { jsonLd } from "@/lib/schema";
+import ContactActions from "./ContactActions";
 import ExternalLink from "./ExternalLink";
 import styles from "./ContentDetail.module.css";
 
@@ -30,9 +31,16 @@ interface ContentDetailProps {
   schema?: object;
   // Makale altında gösterilen bağlamsal iç bağlantılar (ilgili makaleler).
   related?: { href: string; title: string }[];
-  // /iletisim sayfasına randevu çağrısı gösterir.
-  contactCta?: boolean;
+  // Hizmet sayfası: başlık altında hızlı arama/WhatsApp satırı gösterilir ve
+  // WhatsApp mesajına hizmet adı eklenir.
+  isService?: boolean;
 }
+
+// react-markdown'ın varsayılan temizliği korunur; ek olarak tel: ve whatsapp:
+// bağlantılarına izin verilir (varsayılan olarak ayıklanırlar).
+const CONTACT_PROTOCOL = /^(tel|whatsapp):/i;
+const urlTransform = (url: string) =>
+  CONTACT_PROTOCOL.test(url) ? url : defaultUrlTransform(url);
 
 export default function ContentDetail({
   backHref,
@@ -46,7 +54,7 @@ export default function ContentDetail({
   citations = [],
   schema,
   related = [],
-  contactCta = false,
+  isService = false,
 }: ContentDetailProps) {
   return (
     <main id="main-content" className={styles.page}>
@@ -83,6 +91,15 @@ export default function ContentDetail({
               {formatDate(date)}
             </time>
           )}
+          {isService && (
+            <div
+              className={styles.contactRow}
+              data-enter
+              style={{ "--i": 3 } as CSSProperties}
+            >
+              <ContactActions topic={title} />
+            </div>
+          )}
         </header>
 
         {imageUrl && (
@@ -102,6 +119,7 @@ export default function ContentDetail({
           <div className={styles.content}>
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
+              urlTransform={urlTransform}
               components={{
                 // Sayfa başlığı zaten h1 olduğundan içerikteki h1'ler h2'ye indirilir.
                 h1: ({ node, ...props }) => {
@@ -210,13 +228,13 @@ export default function ContentDetail({
             </nav>
           )}
 
-          {contactCta && (
-            <p className={styles.contactCta}>
-              Bu konudaki sorularınız için{" "}
-              <Link href="/iletisim">iletişim sayfasından</Link> randevu
-              alabilirsiniz.
-            </p>
-          )}
+          <section className={styles.contactBlock} aria-labelledby="contact-block">
+            <h2 id="contact-block" className={styles.citationsTitle}>
+              Randevu ve bilgi için
+            </h2>
+            <p>Randevu ile hasta kabul edilir.</p>
+            <ContactActions topic={isService ? title : undefined} />
+          </section>
 
           <div className={styles.end}>
             <Link href={backHref} className={styles.endLink}>

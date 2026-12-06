@@ -38,6 +38,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
       backHref="/hizmetler"
       backLabel="Tanı ve Tedavi'ye Dön"
       eyebrow="Hizmet"
+      isService
       title={service.title}
       imageUrl={service.imageUrl}
       imageAlt={`${service.title} hizmeti`}

@@ -329,8 +329,7 @@
   gap: 0.75rem;
 }
 
-.relatedList a,
-.contactCta a {
+.relatedList a {
   color: var(--color-primary);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -338,12 +337,29 @@
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.relatedList a:hover,
-.contactCta a:hover {
+.relatedList a:hover {
   color: var(--color-accent-ink);
 }
 
-.contactCta {
-  margin-top: 2rem;
+.contactRow {
+  margin-top: 1.25rem;
+}
+
+.contactBlock {
+  display: grid;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.contactBlock .citationsTitle {
+  margin: 0;
+}
+
+.contactBlock p {
+  color: var(--color-text-light);
   line-height: 1.65;
 }

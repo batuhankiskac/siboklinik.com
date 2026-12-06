@@ -1,5 +1,6 @@
 import ArrowIcon from "@/components/ArrowIcon";
 import contactData from "@/data/contact.json";
+import { whatsappHref } from "@/lib/contact-links";
 import styles from "./ContactActions.module.css";
 
 interface ContactActionsProps {
@@ -7,11 +8,14 @@ interface ContactActionsProps {
   inverted?: boolean;
   // Yalnız yuvarlak ikon düğmeleri (dar alanlar için).
   compact?: boolean;
+  // WhatsApp mesajına eklenen konu (ör. hizmet adı).
+  topic?: string;
 }
 
 export default function ContactActions({
   inverted = false,
   compact = false,
+  topic,
 }: ContactActionsProps) {
   const className = [
     styles.wrapper,
@@ -44,7 +48,7 @@ export default function ContactActions({
         </a>
         {contactData.whatsapp && (
           <a
-            href={`https://wa.me/${contactData.whatsapp}`}
+            href={whatsappHref(topic)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="WhatsApp üzerinden yaz (yeni sekmede açılır)"
@@ -69,7 +73,7 @@ export default function ContactActions({
       </a>
       {contactData.whatsapp && (
         <a
-          href={`https://wa.me/${contactData.whatsapp}`}
+          href={whatsappHref(topic)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="WhatsApp üzerinden yaz (yeni sekmede açılır)"
