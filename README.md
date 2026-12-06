@@ -1,5 +1,18 @@
 # siboklinik.com
 
+SIBO Klinik için kurumsal web sitesi ve içerik yönetim paneli.
+
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Storage-ffca28?logo=firebase&logoColor=black)
+![License](https://img.shields.io/badge/license-proprietary-red)
+
+> **Proprietary — all rights reserved.** Bu depo canlı bir müşteri sitesinin kaynak kodudur ve görüntülenmek üzere
+> herkese açıktır. Kodu kullanma, kopyalama, değiştirme veya dağıtma hakkı verilmez; ayrıntılar için
+> [LICENSE](LICENSE) dosyasına bakın.
+
+**Teknoloji:** Next.js 16 · React 19 · TypeScript · Firebase · Vitest · Playwright
+
 SIBO Klinik (`siboklinik.com`) için Next.js 16 tabanlı kurumsal site ve içerik
 yönetim paneli. Kamuya açık sayfalar: ana sayfa, belirtiler, tanı ve tedavi,
 makaleler, videolar, iletişim, gizlilik. Yönetim paneli Firebase Authentication
@@ -180,3 +193,10 @@ ekleme-düzenleme-silme ve logout akışı da geçici bir kayıtla çalıştır�
   yalnız kullanıcı analiz izni verdikten sonra GTM’yi yükler.
 - Yayımdan sonra `/sitemap.xml` ve `/robots.txt` adreslerini kontrol edin;
   eski `*.html` adreslerinin 301/308 ile yönlendiğini doğrulayın.
+
+## Lisans
+
+Proprietary — all rights reserved. Telif hakkı (c) 2025-2026 Batuhan Kıskaç. Yazılı izin olmadan
+kullanılamaz, kopyalanamaz, değiştirilemez veya dağıtılamaz; depoyu görüntülemek herhangi bir hak vermez.
+Lisanslama soruları için GitHub üzerinden [@batuhankiskac](https://github.com/batuhankiskac) ile iletişime geçin.
+Tam metin: [LICENSE](LICENSE).
