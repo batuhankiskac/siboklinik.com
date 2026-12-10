@@ -10,6 +10,7 @@ import {
 } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
 import { relatedArticles } from "@/lib/related";
+import { serviceLinkFor } from "@/data/service-links";
 import { articleSchema } from "@/lib/schema";
 import { excerpt } from "@/lib/text";
 
@@ -81,6 +82,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
       markdown={article.content}
       citations={article.citations}
       related={related}
+      service={serviceLinkFor(article)}
     />
   );
 }
