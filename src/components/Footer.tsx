@@ -3,6 +3,7 @@ import ArrowIcon from "./ArrowIcon";
 import ConsentPreferencesButton from "./ConsentPreferencesButton";
 import ContactActions from "./ContactActions";
 import ExternalLink from "./ExternalLink";
+import { OTHER_SITES } from "@/data/sister-sites";
 import { privacyLink } from "@/data/navigation";
 import siteData from "@/data/site.json";
 import buttonStyles from "@/styles/button.module.css";
@@ -81,7 +82,18 @@ export default function Footer() {
           </nav>
 
           <div className={styles.col}>
-            <h2 className={styles.colTitle}>Takip et</h2>
+            <h2 className={styles.colTitle}>Diğer sitelerimiz</h2>
+            <ul className={styles.list}>
+              {OTHER_SITES.map((site) => (
+                <li key={site.href}>
+                  <a href={site.href} className={`${styles.link} ${styles.sisterLink}`}>
+                    {site.name}
+                    <span className={styles.sisterTopic}>{site.topic}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <h2 className={`${styles.colTitle} ${styles.subTitle}`}>Takip et</h2>
             <ul className={styles.list}>
               {externalLinks.map((link) => (
                 <li key={link.href}>
