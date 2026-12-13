@@ -30,7 +30,6 @@ const SERVICE_IDS = [
   "sibo-tedavisi",
   "metan-baskin-asiri-cogalma-imo-degerlendirmesi",
   "histamin-intoleransi-degerlendirmesi",
-  "laktoz-ve-fruktoz-intoleransi-nefes-testi-degerlendirmesi",
   "bagirsakta-kandida-ve-mantar-asiri-cogalmasi-sifo-degerlendirmesi",
   "irritabl-bagirsak-sendromu-ibs-tani-ve-tedavisi",
   "bagirsak-bariyeri-destegi",

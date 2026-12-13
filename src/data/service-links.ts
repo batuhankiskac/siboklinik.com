@@ -13,7 +13,6 @@ const RULES: (ServiceLink & { pattern: RegExp })[] = [
   { pattern: /gecirgen|bariyer|leaky|mukoza/, href: "/hizmetler/bagirsak-bariyeri-destegi", title: "Bağırsak Bariyeri Desteği" },
   { pattern: /antibiyotik|rifaksimin|bitkisel|tedavi/, href: "/hizmetler/bitkisel-veya-medikal-tedavi", title: "Bitkisel veya Medikal Tedavi" },
   { pattern: /tahlil|kan testi|b12|demir|ferritin|vitamin/, href: "/hizmetler/kan-tahlilleri", title: "Kan Tahlilleri" },
-  { pattern: /laktoz|fruktoz/, href: "/hizmetler/laktoz-ve-fruktoz-intoleransi-nefes-testi-degerlendirmesi", title: "Laktoz ve Fruktoz İntoleransı Nefes Testi Değerlendirmesi" },
   { pattern: /irritabl|\bibs\b/, href: "/hizmetler/irritabl-bagirsak-sendromu-ibs-tani-ve-tedavisi", title: "İrritabl Bağırsak Sendromu (IBS) Tanı ve Tedavisi" },
 ];
 const FALLBACK: ServiceLink = { href: "/hizmetler/klinik-degerlendirme", title: "Klinik Değerlendirme" };

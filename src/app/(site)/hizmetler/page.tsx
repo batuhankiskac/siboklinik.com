@@ -9,7 +9,7 @@ import styles from "./page.module.css";
 
 const TITLE = "SIBO Tanı ve Tedavi Hizmetleri";
 const DESCRIPTION =
-  "SIBO nefes testi, metan baskın aşırı çoğalma, IBS, histamin ve laktoz-fruktoz intoleransı değerlendirmesi ve tedavi yaklaşımları hakkında bilgiler.";
+  "SIBO nefes testi, metan baskın aşırı çoğalma, IBS ve histamin intoleransı değerlendirmesi ve tedavi yaklaşımları hakkında bilgiler.";
 
 export const metadata = pageMetadata({
   title: TITLE,
