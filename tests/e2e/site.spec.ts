@@ -207,7 +207,8 @@ test("kaldırılan rotalar 404 döner, eski html adresleri yönlenir", async ({
 }) => {
   for (const path of ["/hakkinda", "/admin/hizmetler"]) {
     const response = await request.get(path, { maxRedirects: 0 });
-    // /hakkinda ana sayfaya kalıcı yönlenir; admin hizmetler rotası kaldırıldı.
+    // /hakkinda ana sayfaya kalıcı yönlenir; /admin/hizmetler girişsiz isteği
+    // giriş sayfasına yönlendirir.
     expect([301, 307, 308, 404], path).toContain(response.status());
   }
 

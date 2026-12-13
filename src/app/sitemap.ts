@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { getArticles, getVideos } from "@/lib/content";
+import { getArticles, getServices, getVideos, servicePath } from "@/lib/content";
 import { SITE_URL } from "@/lib/site";
-import { services, symptoms } from "@/lib/static-content";
-import type { ArticleSummary } from "@/types/content";
+import { symptoms } from "@/lib/static-content";
+import type { ArticleSummary, Service } from "@/types/content";
 
 // Build anında prerender edilmez: build ortamında Firebase bilgileri yoksa
 // site haritası makaleler olmadan donmasın. Veri unstable_cache (300 sn)
@@ -33,7 +33,8 @@ async function readOrEmpty<T>(label: string, read: () => Promise<T[]>): Promise<
   }
 }
 
-// Belirti ve hizmet sayfaları sabit içeriktir (src/data/*.json).
+// Belirti sayfaları sabit içeriktir (src/data/belirtiler.json); hizmetler
+// Firestore'dan (boşsa src/data/hizmetler.json'dan) gelir.
 const detailRoute = (path: string, item: { updatedAt: string | null; createdAt: string | null }) => ({
   url: `${SITE_URL}${path}`,
   lastModified: item.updatedAt ?? item.createdAt ?? undefined,
@@ -43,6 +44,7 @@ const detailRoute = (path: string, item: { updatedAt: string | null; createdAt: 
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await readOrEmpty<ArticleSummary>("makaleler", getArticles);
+  const services = await readOrEmpty<Service>("hizmetler", getServices);
   // Video sayfası boşken haritaya eklenmez: boş sayfa dizine girmesin.
   const videos = await readOrEmpty("videolar", getVideos);
 
@@ -56,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ? [{ url: `${SITE_URL}/videolar`, changeFrequency: "weekly" as const, priority: 0.7 }]
       : []),
     ...symptoms.map((symptom) => detailRoute(`/belirtiler/${symptom.id}`, symptom)),
-    ...services.map((service) => detailRoute(`/hizmetler/${service.id}`, service)),
+    ...services.map((service) => detailRoute(servicePath(service), service)),
     ...articles.map((article) => detailRoute(`/makaleler/${article.slug || article.id}`, article)),
   ];
 }

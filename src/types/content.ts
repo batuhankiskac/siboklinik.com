@@ -30,6 +30,8 @@ export type ArticleSummary = Omit<Article, "content" | "citations">;
 
 export interface Service extends ContentBase {
   description: string;
+  // Public URL segment (/hizmetler/<slug>); getServices resolves it.
+  slug?: string | null;
 }
 
 export interface Video extends ContentBase {

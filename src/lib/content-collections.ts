@@ -2,7 +2,7 @@ import type { DocumentData } from "firebase-admin/firestore";
 import { requiredText, optionalLines, FormError } from "./validation";
 import { extractYoutubeId } from "./youtube";
 
-export type ContentCollection = "articles" | "videos";
+export type ContentCollection = "services" | "articles" | "videos";
 
 export interface ContentCollectionConfig {
   // Firestore koleksiyon adı.
@@ -22,6 +22,11 @@ export interface ContentCollectionConfig {
   stableSlug?: boolean;
 }
 
+const serviceFields = (formData: FormData) => ({
+  title: requiredText(formData, "title", 160),
+  description: requiredText(formData, "description", 20_000),
+});
+
 const articleFields = (formData: FormData) => ({
   title: requiredText(formData, "title", 200),
   summary: requiredText(formData, "summary", 600),
@@ -34,6 +39,16 @@ const videoFields = (formData: FormData) => {
   const youtubeId = extractYoutubeId(requiredText(formData, "url", 500));
   if (!youtubeId) throw new FormError("Geçerli bir YouTube URL'si girin.");
   return { title, youtubeId };
+};
+
+export const serviceCollection: ContentCollectionConfig = {
+  collection: "services",
+  cacheTag: "services",
+  folder: "services",
+  notFound: "Hizmet bulunamadı.",
+  listPath: "/admin/hizmetler",
+  readFields: serviceFields,
+  stableSlug: true,
 };
 
 export const articleCollection: ContentCollectionConfig = {

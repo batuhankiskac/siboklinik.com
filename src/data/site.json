@@ -59,8 +59,8 @@
       "label": "Belirtiler"
     },
     {
-      "href": "/#tedavi",
-      "label": "Tedavi Yöntemleri"
+      "href": "/hizmetler",
+      "label": "Hizmetler"
     },
     {
       "href": "/makaleler",
@@ -335,6 +335,10 @@
       {
         "label": "Hakkında",
         "href": "/#nedir"
+      },
+      {
+        "label": "Hizmetler",
+        "href": "/hizmetler"
       },
       {
         "label": "Makaleler",

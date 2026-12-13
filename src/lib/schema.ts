@@ -104,6 +104,95 @@ export function articleSchema({
 
 export { articleSchema as detailSchema };
 
+type ServiceSchemaOptions = {
+  path: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+// Hizmet detay sayfası: tıbbi web sayfası ve gezinme yolu. Hizmetler test,
+// değerlendirme ve tedavi yaklaşımlarını birlikte içerdiği için tek bir
+// MedicalTherapy/MedicalTest türüne zorlanmaz; sayfa kliniğe bağlanır.
+export function serviceSchema({
+  path,
+  title,
+  description,
+  imageUrl,
+  createdAt,
+  updatedAt,
+}: ServiceSchemaOptions) {
+  const url = `${SITE_URL}${path}`;
+  const modified = updatedAt ?? createdAt;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "MedicalWebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: title,
+        description,
+        inLanguage: "tr-TR",
+        publisher: { "@id": CLINIC_ID },
+        reviewedBy: PHYSICIAN,
+        ...(modified ? { lastReviewed: modified.slice(0, 10) } : {}),
+        ...(imageUrl ? { primaryImageOfPage: imageUrl } : {}),
+        breadcrumb: breadcrumb([
+          { name: "Ana Sayfa", path: "" },
+          { name: "Hizmetler", path: "/hizmetler" },
+          { name: title, path },
+        ]),
+      },
+    ],
+  };
+}
+
+// Hizmetler liste sayfası: CollectionPage, gezinme yolu ve hizmet listesi
+// (ItemList).
+export function servicesIndexSchema({
+  path,
+  title,
+  description,
+  items,
+}: {
+  path: string;
+  title: string;
+  description: string;
+  items: { name: string; path: string }[];
+}) {
+  const url = `${SITE_URL}${path}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: title,
+        description,
+        inLanguage: "tr-TR",
+        publisher: { "@id": CLINIC_ID },
+        breadcrumb: breadcrumb([
+          { name: "Ana Sayfa", path: "" },
+          { name: "Hizmetler", path },
+        ]),
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: items.map((item, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: item.name,
+            url: `${SITE_URL}${item.path}`,
+          })),
+        },
+      },
+    ],
+  };
+}
+
 // JSON-LD betiğine gömülecek metin; içerikten gelen "<" betiği kapatamasın.
 export function jsonLd(data: object): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");

@@ -18,9 +18,20 @@ const SYMPTOM_IDS = [
   "kilo-kaybi",
   "siskinlik",
   "yorgunluk",
+  "fibromiyalji",
+  "huzursuz-bacak-sendromu",
+  "gecirgen-bagirsak",
+  "hipotiroidi",
+  "parkinson-hastaligi",
 ];
 
 const SERVICE_IDS = [
+  "sibo-tedavisi",
+  "metan-baskin-asiri-cogalma-imo-degerlendirmesi",
+  "histamin-intoleransi-degerlendirmesi",
+  "laktoz-ve-fruktoz-intoleransi-nefes-testi-degerlendirmesi",
+  "bagirsakta-kandida-ve-mantar-asiri-cogalmasi-sifo-degerlendirmesi",
+  "irritabl-bagirsak-sendromu-ibs-tani-ve-tedavisi",
   "bagirsak-bariyeri-destegi",
   "bitkisel-veya-medikal-tedavi",
   "eliminasyon-diyeti",
@@ -31,7 +42,7 @@ const SERVICE_IDS = [
 ];
 
 describe("sabit belirti içeriği", () => {
-  it("9 belirtiyi yayındaki sırayla içerir", () => {
+  it("belirtileri yayındaki sırayla içerir (yeni belirtiler sonda)", () => {
     expect(symptoms.map((symptom) => symptom.id)).toEqual(SYMPTOM_IDS);
   });
 
@@ -41,6 +52,21 @@ describe("sabit belirti içeriği", () => {
       expect(symptom.summary.trim(), symptom.id).not.toBe("");
       expect(symptom.content.trim(), symptom.id).not.toBe("");
       expect(Number.isNaN(Date.parse(symptom.createdAt ?? "")), symptom.id).toBe(false);
+    }
+  });
+
+  it("yeni belirtiler PubMed kaynakçası ve hekim notu içerir", () => {
+    for (const symptom of symptoms.slice(9)) {
+      expect(symptom.citations.length, symptom.id).toBeGreaterThan(0);
+      for (const citation of symptom.citations) {
+        expect(citation, symptom.id).toMatch(/PMID: (\d+)\. https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/\1\/$/);
+      }
+      const cited = [...symptom.content.matchAll(/\[(\d+(?:,\d+)*)\]/g)].flatMap((m) =>
+        m[1].split(",").map(Number),
+      );
+      expect(Math.max(...cited), symptom.id).toBe(symptom.citations.length);
+      expect(symptom.content, symptom.id).toContain("hekim değerlendirmesinden sonra");
+      expect(symptom.summary.length, symptom.id).toBeLessThanOrEqual(160);
     }
   });
 
@@ -69,7 +95,7 @@ describe("sabit belirti içeriği", () => {
 });
 
 describe("sabit hizmet içeriği", () => {
-  it("7 hizmeti yayındaki sırayla içerir", () => {
+  it("yedek hizmet listesini sırayla içerir", () => {
     expect(services.map((service) => service.id)).toEqual(SERVICE_IDS);
   });
 
@@ -83,11 +109,13 @@ describe("menü ve yönetim", () => {
   it("Belirtiler ve Makaleler ayrı menü öğeleridir", () => {
     expect(navigationLinks).toContainEqual({ href: "/belirtiler", label: "Belirtiler" });
     expect(navigationLinks).toContainEqual({ href: "/makaleler", label: "Makaleler" });
+    expect(navigationLinks).toContainEqual({ href: "/hizmetler", label: "Hizmetler" });
   });
 
   it("alt bilgide Makaleler ve Videolar bağlantıları bulunur", () => {
     expect(siteData.footer.links).toContainEqual({ label: "Makaleler", href: "/makaleler" });
     expect(siteData.footer.links).toContainEqual({ label: "Videolar", href: "/videolar" });
+    expect(siteData.footer.links).toContainEqual({ label: "Hizmetler", href: "/hizmetler" });
   });
 
   it("admin varsayılan sayfası makalelerdir", () => {

@@ -10,10 +10,13 @@ import {
   newestFirst,
   toArticle,
   toArticleSummary,
+  toService,
   toVideo,
   type RawDocument,
 } from "./normalize";
-import type { Article, ArticleSummary, Video } from "@/types/content";
+import { pickServices, resolveService, servicePath } from "./services";
+import { services as staticServices } from "./static-content";
+import type { Article, ArticleSummary, Service, Video } from "@/types/content";
 
 // Route ve veri önbelleği bu süreyle yenilenir. updateTag etiket kaydını süreç
 // içi bellekte tutar; birden fazla worker çalışıyorsa diğerleri en geç bu süre
@@ -114,6 +117,12 @@ const cachedArticles = unstable_cache(
   { revalidate: REVALIDATE_SECONDS, tags: ["articles"] },
 );
 
+const cachedServices = unstable_cache(
+  async () => newestFirst(await readCollection("services", toService)),
+  ["services"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["services"] },
+);
+
 const cachedVideos = unstable_cache(
   async () => newestFirst(await readCollection("videos", toVideo)),
   ["videos"],
@@ -198,4 +207,37 @@ export const getArticle = cache(
     // unschedule/reject.
     return article && isPublic(article, new Date()) ? article : null;
   },
+);
+
+// Services as stored in Firestore, without the static fallback. The admin
+// panel uses this so it only lists documents that can actually be edited.
+export const getStoredServices = cache(
+  (): Promise<Service[]> => orFallback(cachedServices, []),
+);
+
+export const getStoredService = cache(
+  async (id: string): Promise<Service | null> => {
+    const services = await getStoredServices();
+    return services.find((service) => service.id === id) ?? null;
+  },
+);
+
+// Public services at /hizmetler/<slug>. An empty collection or any read error
+// falls back to src/data/hizmetler.json so the section is never empty.
+export const getServices = cache(async (): Promise<Service[]> => {
+  let stored: Service[] | null = null;
+  try {
+    stored = await getStoredServices();
+  } catch (error) {
+    console.error("Hizmetler okunamadı; sabit içerik kullanılıyor.", error);
+  }
+  return pickServices(stored, staticServices);
+});
+
+export { servicePath };
+
+// Resolves a URL segment to a public service. `redirectTo` is set when the
+// segment is a Firestore id that differs from the slug (308 to the slug URL).
+export const resolveServiceParam = cache(async (param: string) =>
+  resolveService(await getServices(), param),
 );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { servicePath } from "@/lib/services";
 import { excerpt } from "@/lib/text";
 import type { Service } from "@/types/content";
 import ArrowIcon from "./ArrowIcon";
@@ -9,7 +10,7 @@ import styles from "./ServiceCard.module.css";
 export default function ServiceCard({ service }: { service: Service }) {
   return (
     <Link
-      href={`/hizmetler/${service.id}`}
+      href={servicePath(service)}
       className={styles.card}
       aria-label={`${service.title} hizmetini incele`}
     >

@@ -4,6 +4,7 @@ import type {
   Article,
   ArticleStatus,
   ArticleSummary,
+  Service,
   Video,
 } from "@/types/content";
 
@@ -102,6 +103,18 @@ export function toArticle(id: string, data: RawDocument): Article {
             typeof item === "string" && item.trim() !== "",
         )
       : [],
+  };
+}
+
+export function toService(id: string, data: RawDocument): Service {
+  return {
+    id,
+    title: text(data.title),
+    description: text(data.description),
+    slug: nullableText(data.slug),
+    imageUrl: imageUrl(data),
+    createdAt: isoDate(data.createdAt),
+    updatedAt: isoDate(data.updatedAt),
   };
 }
 

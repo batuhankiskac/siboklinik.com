@@ -16,9 +16,9 @@ SIBO Klinik için kurumsal web sitesi ve içerik yönetim paneli.
 SIBO Klinik (`siboklinik.com`) için Next.js 16 tabanlı kurumsal site ve içerik
 yönetim paneli. Kamuya açık sayfalar: ana sayfa, belirtiler, tanı ve tedavi,
 makaleler, videolar, iletişim, gizlilik. Yönetim paneli Firebase Authentication
-ile korunur ve yalnız `Makaleler` (Firestore `articles`) ile `Videolar`
-(Firestore `videos`) koleksiyonlarını yönetir. Belirtiler ve tanı/tedavi
-(hizmetler) sayfaları sabit içeriktir; panelden düzenlenmez. Tarayıcıya yalnız
+ile korunur ve `Hizmetler` (Firestore `services`), `Makaleler` (Firestore
+`articles`) ile `Videolar` (Firestore `videos`) koleksiyonlarını yönetir.
+Belirtiler sayfaları sabit içeriktir; panelden düzenlenmez. Tarayıcıya yalnız
 admin girişinde gereken Firebase Auth kodu gönderilir.
 
 Public görünüm eski statik siteyle aynıdır (renkler, yazı tipleri ve bölüm
@@ -29,8 +29,8 @@ düzeni). Sayfa içeriği `src/data/site.json` dosyasından gelir.
 | Yol | İçerik |
 | --- | --- |
 | `/` | Ana sayfa (`site.json` → `home.sections`, `#nedir`, `#tedavi` gibi bölüm bağlantıları) |
-| `/belirtiler`, `/belirtiler/[id]` | 9 belirti sayfası (sabit: `src/data/belirtiler.json`) |
-| `/hizmetler`, `/hizmetler/[id]` | 7 tanı ve tedavi sayfası (sabit: `src/data/hizmetler.json`) |
+| `/belirtiler`, `/belirtiler/[id]` | Belirti sayfaları (sabit: `src/data/belirtiler.json`) |
+| `/hizmetler`, `/hizmetler/[slug]` | Hizmetler (Firestore `services`, admin panelinden yönetilir; koleksiyon boş veya okunamazsa yedek: `src/data/hizmetler.json`) |
 | `/makaleler`, `/makaleler/[id]` | Makaleler (Firestore `articles`, admin panelinden yönetilir) |
 | `/videolar` | Videolar (Firestore `videos`, admin panelinden yönetilir) |
 | `/iletisim` | İletişim ve randevu bilgileri |
@@ -41,10 +41,27 @@ Eski statik sitenin `*.html` adresleri ve `/hakkinda` adresi `next.config.ts`
 içinde kalıcı (301/308) yönlendirmelerle yeni adreslere taşınır. Yönlendirme
 listesi `src/data/site.json` → `redirects` alanındadır.
 
-Belirti ve hizmet sayfalarının metinleri, sırası ve tarihleri
-`src/data/belirtiler.json` ve `src/data/hizmetler.json` dosyalarındadır. Bu
-sayfalar Firestore'a gitmeden build'de üretilir; bilinmeyen kimlikler 404 döner.
-Metin değişikliği bu dosyalarda yapılır ve yeniden yayın gerektirir.
+Belirti sayfalarının metinleri, sırası ve tarihleri `src/data/belirtiler.json`
+dosyasındadır. Bu sayfalar Firestore'a gitmeden build'de üretilir; bilinmeyen
+kimlikler 404 döner. Metin değişikliği bu dosyada yapılır ve yeniden yayın
+gerektirir.
+
+Hizmetler `/hizmetler/<slug>` adresinde yayınlanır. Belgedeki `slug` alanı
+adresi sabitler (başlık değişse de adres değişmez); slug'dan farklı bir
+Firestore kimliğiyle gelen istek slug adresine 308 ile yönlenir. İlk hizmet
+içeriği `scripts/seed/services.json` dosyasındadır ve şu komutla Firestore'a
+yazılır (upsert; hiçbir belgeyi silmez, panelden yüklenen görselleri ve
+`createdAt` değerini korur):
+
+```bash
+ACCESS_TOKEN="$(gcloud auth print-access-token)" FIREBASE_PROJECT_ID=<proje-id> \
+  node scripts/seed/seed-services.mjs --dry-run   # önce ne yapılacağını listeler
+ACCESS_TOKEN="$(gcloud auth print-access-token)" FIREBASE_PROJECT_ID=<proje-id> \
+  node scripts/seed/seed-services.mjs
+```
+
+`src/data/hizmetler.json`, seed dosyasıyla aynı içerikte tutulan yedek listedir
+(`tests/services.test.ts` bunu denetler).
 
 ## Gereksinimler
 
