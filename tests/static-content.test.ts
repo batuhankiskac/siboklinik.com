@@ -26,6 +26,7 @@ const SYMPTOM_IDS = [
 ];
 
 const SERVICE_IDS = [
+  "sibo-nefes-testi",
   "sibo-tedavisi",
   "metan-baskin-asiri-cogalma-imo-degerlendirmesi",
   "histamin-intoleransi-degerlendirmesi",
@@ -38,7 +39,6 @@ const SERVICE_IDS = [
   "kan-tahlilleri",
   "klinik-degerlendirme",
   "probiyotik-destegi",
-  "sibo-nefes-testi",
 ];
 
 describe("sabit belirti içeriği", () => {

@@ -105,7 +105,10 @@ describe("hizmet seed dosyası", () => {
     for (const id of LEGACY_IDS) {
       const item = seed.find((entry) => entry.id === id);
       expect(item, id).toBeDefined();
-      expect(item?.createdAt).toBe("2026-10-26T18:19:20.025Z");
+      // Nefes testi listenin başında görünsün diye daha yeni bir tarih taşır.
+      expect(item?.createdAt).toBe(
+        id === "sibo-nefes-testi" ? "2026-12-13T11:00:00.000Z" : "2026-10-26T18:19:20.025Z",
+      );
     }
   });
 
