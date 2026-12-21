@@ -1,6 +1,5 @@
-import { Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import ArticleCard from "@/components/ArticleCard";
-import LoadingState from "@/components/LoadingState";
 import PublicContentList from "@/components/PublicContentList";
 import { getArticles } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
@@ -31,15 +30,13 @@ export default function ArticlesPage() {
         </p>
       </header>
       <div className={styles.body}>
-        <Suspense fallback={<LoadingState />}>
-          <PublicContentList
-            load={getArticles}
-            emptyText="Henüz yayınlanmış bir makale bulunmuyor."
-            renderItem={(article) => (
-              <ArticleCard article={article} basePath="/makaleler" />
-            )}
-          />
-        </Suspense>
+        <PublicContentList
+          load={getArticles}
+          emptyText="Henüz yayınlanmış bir makale bulunmuyor."
+          renderItem={(article) => (
+            <ArticleCard article={article} basePath="/makaleler" />
+          )}
+        />
       </div>
     </main>
   );

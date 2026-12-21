@@ -377,3 +377,15 @@ test("BH-27: çerez panelindeki politika bağlantısı paneli kapatır", async (
   await expect(page).toHaveURL(/\/gizlilik$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("BH-35: liste sayfaları JavaScript olmadan da içeriği gösterir", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/hizmetler");
+  await expect(page.locator('main a[href^="/hizmetler/"]').first()).toBeVisible();
+  for (const path of ["/hizmetler", "/makaleler", "/videolar"]) {
+    await page.goto(path);
+    await expect(page.getByText("İçerik hazırlanıyor")).toHaveCount(0);
+  }
+  await context.close();
+});

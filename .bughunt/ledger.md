@@ -53,6 +53,7 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-32 | `src/lib/content-admin.ts` | STATE | low | the BH-07 freeze could itself free a base slug and move a further article | fixed | `bughunt-r2` |
 | BH-33 | `src/lib/content-admin.ts` | STATE | low | the BH-05 check missed old documents that keep the address in `image` | fixed | `bughunt-r1` |
 | BH-34 | `src/app/admin/not-found.tsx` | STATE | low | since BH-12 a missing record in the panel showed the public 404 page with cookie consent and analytics | fixed | `bughunt-r7`, browser check |
+| BH-35 | `hizmetler`, `makaleler`, `videolar` list pages | STATE | medium | the lists were written into a hidden element, so without JavaScript (or while it had not run) visitors only saw "İçerik hazırlanıyor…" | fixed | `e2e/site.spec.ts` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -69,6 +70,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-14 | `src/lib/slug.ts` | BND | - | BH-18 changes how a stored 81-84 character slug ending in a number is read | accepted (such a slug is only written by the BH-07 freeze) | - |
 | R-15 | slugs, Markdown, citations, excerpts, forms, dates, links | BND | - | property tests: 1500 random article sets with deletes and edits, 6000 random texts through page, preview, JSON-LD and parsers | rejected (no URL moved, no unsafe link or script, one `h1`, valid JSON-LD, unique ids) | - |
 | R-16 | article pages around `publishAt` | STATE | - | page, list, related links, sitemap and id redirect on a production build with a short cache time | rejected (hidden before, visible right after; an address opened before publication answers 404 once more, then 200) | - |
+| R-17 | public pages at 320 px and 1280 px | CONTRACT | - | axe audit, keyboard order in menu and cookie dialog, focus return, horizontal overflow | rejected (only the small gold section labels on the home page are slightly under the contrast target, 4.08 instead of 4.5: design choice, noted for the owner) | - |
+| R-18 | 404 of a missing article, service or symptom | CONTRACT | - | empty without JavaScript | rejected (framework renders `notFound()` of a dynamic page in the browser; status and `noindex` are correct) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -94,3 +97,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 6 | fixes found in the sister sites, checked here x all | 10 | 9 | 1 | 0 |
 | 7 | fresh review of the whole diff, admin panel under failure (two tabs, no session, backend down) x STATE/ERR/CONC | 6 | 4 | 2 | 0 |
 | 8 | parsers and slugs with random input, cache timing around `publishAt` x BND/STATE | 2 | 0 | 2 | 0 |
+| 9 | public pages: axe, keyboard, 320 px, no JavaScript x CONTRACT/STATE | 3 | 1 | 2 | 0 |

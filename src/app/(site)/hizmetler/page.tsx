@@ -1,5 +1,4 @@
-import { Suspense, type CSSProperties } from "react";
-import LoadingState from "@/components/LoadingState";
+import type { CSSProperties } from "react";
 import PublicContentList from "@/components/PublicContentList";
 import ServiceCard from "@/components/ServiceCard";
 import { getServices, servicePath } from "@/lib/content";
@@ -38,15 +37,13 @@ async function ServicesSchema() {
   );
 }
 
-// Yükleme göstergesi segment yerine sayfa içinde tutulur; segment düzeyindeki
-// loading.tsx alt rotaları da sarar ve detay sayfalarında 404 durum kodunu
-// engeller.
+// Suspense veya loading.tsx kullanılmaz: sayfa önceden üretildiği için bekleme
+// olmaz, ama liste gizli bir öğeye yazılır ve JavaScript olmadan görünmezdi.
+// loading.tsx ayrıca detay sayfalarında 404 durum kodunu engeller.
 export default function ServicesPage() {
   return (
     <main id="main-content" className={styles.page}>
-      <Suspense fallback={null}>
-        <ServicesSchema />
-      </Suspense>
+      <ServicesSchema />
       <header className={styles.header}>
         <p className={styles.eyebrow} data-enter style={{ "--i": 0 } as CSSProperties}>
           Hizmetler
@@ -62,13 +59,11 @@ export default function ServicesPage() {
       </header>
 
       <section aria-label="Hizmet listesi" className={styles.body}>
-        <Suspense fallback={<LoadingState />}>
-          <PublicContentList
-            load={getServices}
-            emptyText="Hizmet bilgileri yakında eklenecektir."
-            renderItem={(service) => <ServiceCard service={service} />}
-          />
-        </Suspense>
+        <PublicContentList
+          load={getServices}
+          emptyText="Hizmet bilgileri yakında eklenecektir."
+          renderItem={(service) => <ServiceCard service={service} />}
+        />
       </section>
     </main>
   );
