@@ -67,6 +67,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-12 | `src/data/sister-sites.ts` sisterSiteFor | BND | - | upper-case "SIBO" not matched (reported by a sister site) | rejected here (the function is not used in this repo) | - |
 | R-13 | admin panel, two tabs | CONC | - | same article approved twice, edited after deletion, double click on save, page load during an outage | rejected (one result each, clear messages, nothing lost) | - |
 | R-14 | `src/lib/slug.ts` | BND | - | BH-18 changes how a stored 81-84 character slug ending in a number is read | accepted (such a slug is only written by the BH-07 freeze) | - |
+| R-15 | slugs, Markdown, citations, excerpts, forms, dates, links | BND | - | property tests: 1500 random article sets with deletes and edits, 6000 random texts through page, preview, JSON-LD and parsers | rejected (no URL moved, no unsafe link or script, one `h1`, valid JSON-LD, unique ids) | - |
+| R-16 | article pages around `publishAt` | STATE | - | page, list, related links, sitemap and id redirect on a production build with a short cache time | rejected (hidden before, visible right after; an address opened before publication answers 404 once more, then 200) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -91,3 +93,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 5 | belirtiler, metadata, JSON-LD, motion, contact links, full crawl against `main` x CONTRACT/BND | 5 | 2 | 3 | 0 |
 | 6 | fixes found in the sister sites, checked here x all | 10 | 9 | 1 | 0 |
 | 7 | fresh review of the whole diff, admin panel under failure (two tabs, no session, backend down) x STATE/ERR/CONC | 6 | 4 | 2 | 0 |
+| 8 | parsers and slugs with random input, cache timing around `publishAt` x BND/STATE | 2 | 0 | 2 | 0 |
