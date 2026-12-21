@@ -209,6 +209,8 @@
 
 .content th,
 .content td {
+  /* "anywhere" sütunları harflere bölünecek kadar daraltır; tablo kaymaz. */
+  overflow-wrap: break-word;
   padding: 0.75rem 1rem 0.75rem 0;
   border-bottom: 1px solid var(--color-line);
   text-align: left;
@@ -322,6 +324,7 @@
 }
 
 .relatedList {
+  overflow-wrap: anywhere;
   list-style: none;
   margin: 0;
   padding: 0;

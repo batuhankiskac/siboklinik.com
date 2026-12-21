@@ -59,6 +59,14 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-38 | `src/lib/markdown-media.ts` | BND | low | since BH-22, HTML directly after a citation address became part of the link | fixed | `bughunt-r10` |
 | BH-39 | `src/lib/markdown-media.ts` | BND | low | BH-23 handled `*` but not `_` around an address | fixed | `bughunt-r10` |
 | BH-40 | `ApprovalActions.tsx`, `UnscheduleForm.tsx` | STATE | low | the success message of the previous article stayed next to a failed call | fixed | `bughunt-r10` |
+| BH-41 | `MotionObserver.tsx`, fixed bars | STATE | medium | printing or saving a page as PDF left every section blank that had not been scrolled into view, and repeated the contact bar on each sheet | fixed | `e2e/site.spec.ts` |
+| BH-42 | `Header.module.css` | CONTRACT | medium | the menu button was invisible in high contrast mode | fixed | `e2e/site.spec.ts` |
+| BH-43 | `ContentDetail.module.css`, `ArticlePreview.module.css` | BND | low | on phones, wide tables broke words into letters instead of scrolling | fixed | `e2e/site.spec.ts`, `bughunt-r12` |
+| BH-44 | `Header.tsx` | STATE | low | the open mobile menu stayed over the page after Back between two sections of a page | fixed | `e2e/site.spec.ts` |
+| BH-45 | `MotionObserver.tsx` | BND | medium | a section more than about ten screens tall (for example a long source list on a phone) was never revealed | fixed | `e2e/site.spec.ts` |
+| BH-46 | `Footer.tsx` | STATE | low | the footer year was fixed when the server started | fixed | `bughunt-r12` |
+| BH-47 | `VideoFields.tsx` | CONTRACT | low | the browser refused YouTube addresses without `https://`, which the server accepts | fixed | `bughunt-r12` |
+| BH-48 | `ContentDetail.module.css` | BND | low | a very long word in a related article title was cut off at 320 px | fixed | `bughunt-r12` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -80,6 +88,7 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-19 | list pages and sitemap during an outage | ERR | - | production build with a short cache time, backend stopped for several cache periods | rejected (last good content served in milliseconds, recovers by itself) | - |
 | R-20 | `src/lib/publish-schedule.ts` | BND | - | 20,000 random moments around Istanbul midnight, 2015-2039, two server time zones | rejected (always 10:00 on the first free day) | - |
 | R-21 | rest of `src/lib`, `src/app/api`, `src/proxy.ts` | CONTRACT | - | mutation run and reading of every surviving line | rejected (no defect; login, sign-out, counter origin check and upload had no unit tests and are now pinned in `session-route.test.ts`) | - |
+| R-22 | article list cache | PERF | - | 1500 articles (about four years at one per day) | rejected (1.2 MB of the 2 MB entry limit, pages answer well under a second) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -108,3 +117,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 9 | public pages: axe, keyboard, 320 px, no JavaScript x CONTRACT/STATE | 3 | 1 | 2 | 0 |
 | 10 | fresh review of rounds 6-9, mutation run on 8 `src/lib` files (its two relevant gaps, long-title slugs and unknown service paths, are now pinned) x STATE/BND | 5 | 5 | 0 | 0 |
 | 11 | outage behaviour of list pages, schedule dates, mutation run on the remaining files x ERR/BND/CONTRACT | 3 | 0 | 3 | 0 |
+| 12 | blind review of client components, CSS, data files and the smaller admin forms; list size x STATE/BND/CONTRACT/PERF | 9 | 8 | 1 | 0 |

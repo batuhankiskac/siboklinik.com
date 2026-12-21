@@ -59,6 +59,7 @@
 
 .prose th,
 .prose td {
+  overflow-wrap: break-word;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--color-line);
 }

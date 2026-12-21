@@ -144,6 +144,13 @@
       transform var(--dur-base) var(--ease-out);
   }
 
+  /* Zorunlu renk modu zemin renklerini sayfa rengiyle değiştirir. */
+  @media (forced-colors: active) {
+    .hamburger span {
+      background-color: ButtonText;
+    }
+  }
+
   .hamburger span:first-child {
     top: 16px;
   }

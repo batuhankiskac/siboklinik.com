@@ -46,6 +46,12 @@ export default function Header() {
     setIsMenuOpen(false);
   }, []);
 
+  // Going back between two sections of a page does not change the pathname.
+  useEffect(() => {
+    window.addEventListener("popstate", closeMenu);
+    return () => window.removeEventListener("popstate", closeMenu);
+  }, [closeMenu]);
+
   // Kaydırma durumu data-scrolled ile işaretlenir; React yeniden çizmez.
   useEffect(() => {
     const header = headerRef.current;

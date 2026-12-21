@@ -399,3 +399,92 @@ test("BH-35: liste sayfaları JavaScript olmadan da içeriği gösterir", async 
   }
   await context.close();
 });
+
+test("BH-41: yazdırılan sayfada kaydırılmamış bölümler de görünür", async ({ page }) => {
+  await page.goto("/");
+  await page.pdf();
+  const hidden = await page.evaluate(
+    () =>
+      [...document.querySelectorAll("[data-reveal]")].filter(
+        (element) => getComputedStyle(element).opacity === "0",
+      ).length,
+  );
+  expect(hidden).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  const fixed = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll("body *")].filter((element) => {
+          const { position, display, visibility } = getComputedStyle(element);
+          return position === "fixed" && display !== "none" && visibility !== "hidden";
+        }).length,
+    );
+  expect(await fixed()).toBeGreaterThan(0);
+  await page.emulateMedia({ media: "print" });
+  await expect.poll(fixed).toBe(0);
+});
+
+test("BH-42: menü düğmesi yüksek karşıtlık modunda görünür", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  const [bar, background] = await page
+    .getByRole("button", { name: "Menü" })
+    .locator("span")
+    .first()
+    .evaluate((element) => [
+      getComputedStyle(element).backgroundColor,
+      getComputedStyle(document.body).backgroundColor,
+    ]);
+  expect(bar).not.toBe(background);
+});
+
+test("BH-43: dar ekranda tablo sözcükleri bölmek yerine kayar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/hizmetler/sibo-nefes-testi");
+  const [table, wrapper] = await page
+    .locator('main [class*="_content"] p')
+    .first()
+    .evaluate((paragraph) => {
+      const element = document.createElement("div");
+      element.style.overflowX = "auto";
+      const cells = ["Hazırlık", "Hidrojen", "Yalancı", "Değerlendirme", "Karşılaştırma"];
+      element.innerHTML = `<table><tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr></table>`;
+      paragraph.after(element);
+      return [element.scrollWidth, element.clientWidth];
+    });
+  expect(table).toBeGreaterThan(wrapper);
+});
+
+test("BH-44: mobil menü tarayıcının geri düğmesiyle kapanır", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  const menu = page.getByRole("button", { name: "Menü" });
+  await menu.click();
+  await page.getByRole("navigation", { name: "Ana menü" }).getByText("SIBO Nedir?").click();
+  await expect(page).toHaveURL(/#/);
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.goBack();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+});
+
+test("BH-45: ekrandan çok uzun bir bölüm de kaydırınca görünür", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto("/gizlilik");
+  await page.locator("main").evaluate((main) => {
+    const section = document.createElement("section");
+    section.id = "uzun";
+    section.dataset.reveal = "";
+    section.style.height = "9000px";
+    main.append(section);
+  });
+  const section = page.locator("#uzun");
+  await expect(section).toHaveCSS("opacity", "0");
+  await section.evaluate((element) =>
+    window.scrollTo({ top: element.getBoundingClientRect().top + scrollY, behavior: "instant" }),
+  );
+  await expect(section).toHaveCSS("opacity", "1");
+});
