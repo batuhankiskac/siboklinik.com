@@ -402,14 +402,16 @@ test("BH-35: liste sayfaları JavaScript olmadan da içeriği gösterir", async 
 
 test("BH-41: yazdırılan sayfada kaydırılmamış bölümler de görünür", async ({ page }) => {
   await page.goto("/");
+  const hidden = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll("[data-reveal]")].filter(
+          (element) => getComputedStyle(element).opacity === "0",
+        ).length,
+    );
+  await expect.poll(hidden).toBeGreaterThan(0);
   await page.pdf();
-  const hidden = await page.evaluate(
-    () =>
-      [...document.querySelectorAll("[data-reveal]")].filter(
-        (element) => getComputedStyle(element).opacity === "0",
-      ).length,
-  );
-  expect(hidden).toBe(0);
+  expect(await hidden()).toBe(0);
 
   await page.setViewportSize({ width: 390, height: 800 });
   const fixed = () =>
