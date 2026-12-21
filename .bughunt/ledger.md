@@ -19,7 +19,7 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 ## Findings
 | id | file | cat | sev | defect -> wrong result | status | test |
 |---|---|---|---|---|---|---|
-| BH-01 | `src/app/admin/**/page.tsx` | SEC | high | session check missing in the admin pages themselves (detail in the private report) | fixed | `bughunt-r1` |
+| BH-01 | `src/app/admin/**/page.tsx` | SEC | high | session check repeated in every admin page (detail only in the private report) | fixed | `bughunt-r1` |
 | BH-02 | `src/components/admin/*Form.tsx`, `ApprovalActions.tsx` | ERR | medium | a failed server action request (offline, new deployment) hit the error boundary -> the typed article was lost | fixed | `bughunt-r1` |
 | BH-03 | `src/app/admin/hizmetler`, `videolar` | STATE | medium | edit form and lists read the public cache -> saving could overwrite newer service text | fixed | `bughunt-r1` |
 | BH-04 | `src/lib/uploads.ts` deleteImage | ERR | low | `bucket()` threw outside the try -> "failed" message although the document was deleted | fixed | `bughunt-r1` |
@@ -38,6 +38,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-17 | `ArticlePreview.tsx` | CONTRACT | low | approval preview dropped `tel:` / `whatsapp:` links that the public page shows | fixed | `bughunt-r3` |
 | BH-18 | `src/lib/slug.ts` isValidSlug | BND | low | a stored full-length slug with a collision number was ignored, so the BH-07 freeze did not hold for it | fixed | `bughunt-r4` |
 | BH-19 | `src/lib/article-approval.ts` rejectArticle | BND | low | CRLF counted twice -> end of a long rejection note silently cut (same class as BH-14) | fixed | `bughunt-r4` |
+| BH-20 | `src/lib/schema.ts` lastReviewed (articles, services) | BND | low | UTC day instead of the Istanbul day for changes made between 00:00 and 03:00 | fixed | `bughunt-r5` |
+| BH-21 | `src/lib/schema.ts` citation | CONTRACT | low | structured data kept list numbers and Markdown marks that the page removes | fixed | `bughunt-r5` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -46,16 +48,20 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-06 | admin panel on a production build | CONTRACT | - | approve, schedule, reject, unschedule, create, edit, delete, logout | rejected (full walkthrough against a fake Firestore behaves as specified) | - |
 | R-07 | `scripts/seed-content.mjs` --force | STATE | - | new title on a document without `slug` would move its URL | rejected (`seed/content.json` is empty; note for the owner) | - |
 | R-08 | `belirtiler.json`, `hizmetler.json`, `site.json` | CONTRACT | - | broken internal links or citation numbers | rejected (all resolve) | - |
+| R-09 | whole public site | CONTRACT | - | a fix from rounds 1-4 changed SEO output | rejected (`main` and branch builds crawled with the same data: titles, URLs, canonicals, headings and text are identical; only corrected modification dates differ) | - |
+| R-10 | `MotionObserver.tsx` | STATE | - | an element taller than the screen never reaches the reveal threshold | rejected (no `data-reveal` element is tall enough) | - |
+| R-11 | public pages | CONTRACT | - | broken in-page anchors, duplicate ids, invalid JSON-LD | rejected (crawl found none) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
 |---|---|---|
-| admin page without its own session check | 12 | BH-01 test enumerates every `admin/**/page.tsx` |
+| session check repeated in every admin page | 12 | BH-01 test enumerates every `admin/**/page.tsx` |
 | `useActionState` on an unguarded server action | 5 | `guardAction` |
 | admin read through `unstable_cache` | 3 | - |
 | stored content decides which internal page exists, link is hard-coded | 1 (`service-links`; home cards already checked) | BH-08 test |
 | modification date taken from `updatedAt` alone | 3 | `effectiveModifiedAt` |
 | two lists of allowed hosts drifting apart | 1 | BH-10 test compares them |
+| calendar day taken from a UTC timestamp | 2 | no other `slice(0, 10)` on a timestamp is left |
 
 ## Yield
 | round | units | findings | confirmed | rejected | critical |
@@ -64,3 +70,6 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 2 | slugs, services, cache, SEO dates x STATE/ERR | 5 | 4 | 1 | 0 |
 | 3 | rendering, consent, 404, validation x BND/CONTRACT | 10 | 8 | 2 | 0 |
 | 4 | admin e2e, API routes, uploads, scripts, static data, review of rounds 1-3 x BND/STATE/CONTRACT | 6 | 2 | 4 | 0 |
+| 5 | belirtiler, metadata, JSON-LD, motion, contact links, full crawl against `main` x CONTRACT/BND | 5 | 2 | 3 | 0 |
+
+Stopped after round 5: rounds 4 and 5 confirmed no medium or higher bug.
