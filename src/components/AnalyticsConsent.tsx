@@ -51,11 +51,23 @@ function writeConsent(value: Exclude<ConsentState, null>) {
 }
 
 function subscribe(listener: () => void) {
+  // Başka sekmede verilen tercih bu sekmedeki GTM'e de iletilir. Consent update,
+  // listener'dan önce yazılmalıdır: listener bileşeni hemen yeniden çizer ve
+  // kabul edilmiş tercih gtm.js'i yükler.
+  const handleStorage = (event: StorageEvent) => {
+    if (
+      event.key === CONSENT_STORAGE_KEY &&
+      (event.newValue === "accepted" || event.newValue === "rejected")
+    ) {
+      updateConsent(event.newValue);
+    }
+    listener();
+  };
   listeners.add(listener);
-  window.addEventListener("storage", listener);
+  window.addEventListener("storage", handleStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", listener);
+    window.removeEventListener("storage", handleStorage);
   };
 }
 
@@ -134,20 +146,6 @@ export default function AnalyticsConsent() {
   useEffect(() => {
     if (consent === "accepted") loadGtm();
   }, [consent]);
-
-  // Başka sekmede verilen tercih bu sekmedeki GTM'e de iletilir.
-  useEffect(() => {
-    const handleStorage = (event: StorageEvent) => {
-      if (
-        event.key === CONSENT_STORAGE_KEY &&
-        (event.newValue === "accepted" || event.newValue === "rejected")
-      ) {
-        updateConsent(event.newValue);
-      }
-    };
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
 
   const choose = (value: Exclude<ConsentState, null>) => {
     updateConsent(value);

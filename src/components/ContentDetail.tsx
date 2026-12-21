@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
+import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { formatDate } from "@/lib/format";
 import {
   allowedImageSrc,
   citationParts,
   cleanCitation,
+  contentUrlTransform,
   EXTERNAL_LINK,
   sitePath,
 } from "@/lib/markdown-media";
@@ -40,12 +41,6 @@ interface ContentDetailProps {
   // Makale gövdesinde kardeş sitelerin konusu geçtiği yerde o siteye bağlanır.
   linkSisters?: boolean;
 }
-
-// react-markdown'ın varsayılan temizliği korunur; ek olarak tel: ve whatsapp:
-// bağlantılarına izin verilir (varsayılan olarak ayıklanırlar).
-const CONTACT_PROTOCOL = /^(tel|whatsapp):/i;
-const urlTransform = (url: string) =>
-  CONTACT_PROTOCOL.test(url) ? url : defaultUrlTransform(url);
 
 export default function ContentDetail({
   backHref,
@@ -127,7 +122,7 @@ export default function ContentDetail({
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               rehypePlugins={linkSisters ? [sisterLinks()] : []}
-              urlTransform={urlTransform}
+              urlTransform={contentUrlTransform}
               components={{
                 // Sayfa başlığı zaten h1 olduğundan içerikteki h1'ler h2'ye indirilir.
                 h1: ({ node, ...props }) => {

@@ -24,7 +24,22 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-03 | `src/app/admin/hizmetler`, `videolar` | STATE | medium | edit form and lists read the public cache -> saving could overwrite newer service text | fixed | `bughunt-r1` |
 | BH-04 | `src/lib/uploads.ts` deleteImage | ERR | low | `bucket()` threw outside the try -> "failed" message although the document was deleted | fixed | `bughunt-r1` |
 | BH-05 | `src/lib/content-admin.ts` | STATE | medium | image removed although another document (a revision) still uses it -> broken cover image | fixed | `bughunt-r1` |
+| BH-06 | `src/lib/content.ts` resolveServiceParam | ERR | medium | failed read with a cold cache fell back to the static list -> live service page answered 404 and the 404 was cached | fixed | `bughunt-r2` |
+| BH-07 | `src/lib/content-admin.ts` deleteContent, `slug.ts` | STATE | medium | deleting an article renumbered same-title articles (`x-2` -> `x`) -> indexed URL 404 or other content | fixed | `bughunt-r2` |
+| BH-08 | `src/data/service-links.ts` | STATE | medium | article pages kept linking to service pages deleted in the panel -> internal 404 links | fixed | `bughunt-r2` |
+| BH-09 | `schema.ts`, `sitemap.ts`, article metadata | CONTRACT | low | every approved article had `dateModified` / `lastmod` (approval) before `datePublished` (slot) | fixed | `bughunt-r2` |
+| BH-10 | `next.config.ts` CSP | CONTRACT | low | `storage.googleapis.com` accepted by the Markdown renderer but blocked by the CSP -> broken image | fixed | `bughunt-r3` |
+| BH-11 | `src/lib/markdown-media.ts` sitePath | BND | low | own-site URL with `//` in the path became a link to another host | fixed | `bughunt-r3` |
+| BH-12 | `src/app/not-found.tsx` | CONTRACT | medium | "Çerez tercihleri" button did nothing on the root 404 page; phone/WhatsApp clicks there were not counted | fixed | `bughunt-r3`, e2e |
+| BH-13 | `src/components/AnalyticsConsent.tsx` | CONC | low | consent given in another tab: GTM started before the consent update | fixed | e2e |
+| BH-14 | `src/lib/validation.ts` requiredText | BND | low | CRLF counted as two characters -> text allowed by the form was rejected by the server | fixed | `bughunt-r3` |
+| BH-15 | `src/lib/markdown-media.ts` citations | BND | low | `<https://...>` in a citation linked to an address ending in `>` | fixed | `bughunt-r3` |
+| BH-16 | `src/lib/text.ts` | BND | low | "2023. ..." at a line start lost the year in descriptions | fixed | `bughunt-r3` |
+| BH-17 | `ArticlePreview.tsx` | CONTRACT | low | approval preview dropped `tel:` / `whatsapp:` links that the public page shows | fixed | `bughunt-r3` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
+| R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
+| R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
+| R-04 | `publish-schedule.ts` | BND | - | taken or past slot | rejected (3000 random runs, always 10:00 on a free future day) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -32,8 +47,13 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | admin page without its own session check | 12 | BH-01 test enumerates every `admin/**/page.tsx` |
 | `useActionState` on an unguarded server action | 5 | `guardAction` |
 | admin read through `unstable_cache` | 3 | - |
+| stored content decides which internal page exists, link is hard-coded | 1 (`service-links`; home cards already checked) | BH-08 test |
+| modification date taken from `updatedAt` alone | 3 | `effectiveModifiedAt` |
+| two lists of allowed hosts drifting apart | 1 | BH-10 test compares them |
 
 ## Yield
 | round | units | findings | confirmed | rejected | critical |
 |---|---|---|---|---|---|
 | 1 | admin auth x SEC, admin writes x ERR/STATE | 6 | 5 | 1 | 1 |
+| 2 | slugs, services, cache, SEO dates x STATE/ERR | 5 | 4 | 1 | 0 |
+| 3 | rendering, consent, 404, validation x BND/CONTRACT | 10 | 8 | 2 | 0 |

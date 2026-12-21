@@ -63,7 +63,8 @@ export function requiredText(
   if (typeof value !== "string" || !value.trim()) {
     throw new FormError(`${fieldLabel(name)} alanı zorunludur.`);
   }
-  const trimmed = value.trim();
+  // Browsers submit line breaks as CRLF but count them as one character.
+  const trimmed = value.replace(/\r\n?/g, "\n").trim();
   assertWithinLimit(name, trimmed, maxLength);
   return trimmed;
 }

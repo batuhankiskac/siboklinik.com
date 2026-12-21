@@ -11,7 +11,8 @@ export function stripMarkdown(markdown: string): string {
     .replace(/<\/?[a-z][^>]*>/gi, " ")
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")
     .replace(/^\s{0,3}>\s?/gm, "")
-    .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "")
+    // Dört haneli yıllar ("2023. yılda") liste numarası sayılmaz.
+    .replace(/^\s*(?:[-*+]|\d{1,3}[.)])\s+/gm, "")
     .replace(/^\s*(?:[-*_]\s*){3,}$/gm, " ")
     .replace(/`([^`]*)`/g, "$1")
     // Kelime içindeki _ ve * (snake_case, 2*3*4) vurgu sayılmaz.

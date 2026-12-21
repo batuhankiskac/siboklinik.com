@@ -343,3 +343,28 @@ test("admin login, makale CRUD ve logout akışı", async ({ page }, testInfo) =
   await page.getByRole("button", { name: "Çıkış Yap" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test("BH-12: kök 404 sayfasında çerez tercihleri açılır", async ({ page }) => {
+  await page.goto("/boyle-bir-sayfa-yok");
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await expect(page.getByRole("dialog", { name: "Çerez tercihleri" })).toBeVisible();
+});
+
+test("BH-13: başka sekmede verilen izin GTM'den önce iletilir", async ({ page, context }) => {
+  await context.route(/googletagmanager\.com/, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Kabul Et" })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/belirtiler");
+  await other.getByRole("button", { name: "Kabul Et" }).click();
+
+  const order = () =>
+    page.evaluate(() =>
+      (window.dataLayer ?? []).flatMap((entry) => {
+        const item = entry as { event?: string } & ArrayLike<unknown>;
+        if (item.event === "gtm.js") return ["gtm"];
+        return item[0] === "consent" && item[1] === "update" ? ["update"] : [];
+      }),
+    );
+  await expect.poll(order).toEqual(["update", "gtm"]);
+});

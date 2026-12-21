@@ -1,8 +1,17 @@
+import { defaultUrlTransform } from "react-markdown";
+
 // URL sonundaki noktalama işaretleri bağlantıya dahil edilmez. Dengeli parantez
 // grupları (ör. wiki/Foo_(bar)) URL'nin parçası sayılır; dengesiz kapanış
-// parantezi ise cümleye aittir: "(bkz. https://x.com/a)".
+// parantezi ise cümleye aittir: "(bkz. https://x.com/a)". "<" ve ">" bir
+// adreste bulunamaz: "<https://x.com/a>" yalnız içindeki adrese bağlanır.
 const URL_PATTERN =
-  /(https?:\/\/(?:[^\s()]|\([^\s()]*\))*(?:[^\s.,;:!?)\]}'"(]|\([^\s()]*\)))/g;
+  /(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))*(?:[^\s.,;:!?)\]}'"(<>]|\([^\s()<>]*\)))/g;
+
+// react-markdown'ın varsayılan temizliği korunur; ek olarak tel: ve whatsapp:
+// bağlantılarına izin verilir (varsayılan olarak ayıklanırlar).
+const CONTACT_PROTOCOL = /^(tel|whatsapp):/i;
+export const contentUrlTransform = (url: string) =>
+  CONTACT_PROTOCOL.test(url) ? url : defaultUrlTransform(url);
 
 export const EXTERNAL_LINK = /^https?:\/\//i;
 
@@ -14,7 +23,9 @@ export function sitePath(href: string): string | null {
   try {
     const url = new URL(href);
     if (!/^https?:$/.test(url.protocol) || !SITE_HOSTS.has(url.hostname)) return null;
-    return `${url.pathname}${url.search}${url.hash}`;
+    // "//host" at the start of a path would point to another site.
+    const pathname = url.pathname.replace(/^\/{2,}/, "/");
+    return `${pathname}${url.search}${url.hash}`;
   } catch {
     return null;
   }
@@ -52,7 +63,8 @@ export function allowedImageSrc(src: string | undefined): string | null {
 export function cleanCitation(value: string): string {
   const unlisted = value
     .replace(/^\s*\d{1,3}[.)]\s+/, "")
-    .replace(/^\s*[-*+]\s+/, "");
+    .replace(/^\s*[-*+]\s+/, "")
+    .replace(/<(https?:\/\/[^\s<>]+)>/gi, "$1");
   return citationParts(unlisted)
     .map((part) => (EXTERNAL_LINK.test(part) ? part : stripEmphasis(part)))
     .join("")
