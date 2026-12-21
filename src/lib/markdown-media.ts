@@ -2,10 +2,10 @@ import { defaultUrlTransform } from "react-markdown";
 
 // URL sonundaki noktalama işaretleri bağlantıya dahil edilmez. Dengeli parantez
 // grupları (ör. wiki/Foo_(bar)) URL'nin parçası sayılır; dengesiz kapanış
-// parantezi ise cümleye aittir: "(bkz. https://x.com/a)". "<" ve ">" bir
-// adreste bulunamaz: "<https://x.com/a>" yalnız içindeki adrese bağlanır.
+// parantezi ise cümleye aittir: "(bkz. https://x.com/a)". Eski DOI'ler "<" ve
+// ">" içerebilir ("...85:1<1::AID-CNCR1>3.0.CO;2-X"); yalnız sondaki ">" atılır.
 const URL_PATTERN =
-  /(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))*(?:[^\s.,;:!?)\]}'"(<>]|\([^\s()<>]*\)))/g;
+  /(https?:\/\/(?:[^\s()]|\([^\s()]*\))*(?:[^\s.,;:!?)\]}'"(>”’»…]|\([^\s()]*\)))/g;
 
 // react-markdown'ın varsayılan temizliği korunur; ek olarak tel: ve whatsapp:
 // bağlantılarına izin verilir (varsayılan olarak ayıklanırlar).
@@ -64,7 +64,12 @@ export function cleanCitation(value: string): string {
   const unlisted = value
     .replace(/^\s*\d{1,3}[.)]\s+/, "")
     .replace(/^\s*[-*+]\s+/, "")
-    .replace(/<(https?:\/\/[^\s<>]+)>/gi, "$1");
+    .replace(/<(https?:\/\/[^\s<>]+)>/gi, "$1")
+    // Emphasis that ends with an address: "*Kaynak: https://x.com/a*".
+    .replace(
+      /(?<![\p{L}\p{N}*_\\/=])(\*\*|\*)(?=[^\s*])([^*]*?https?:\/\/[^\s*]+)\1(?![\p{L}\p{N}*])/giu,
+      "$2",
+    );
   return citationParts(unlisted)
     .map((part) => (EXTERNAL_LINK.test(part) ? part : stripEmphasis(part)))
     .join("")

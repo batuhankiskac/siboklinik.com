@@ -171,7 +171,12 @@ export default function AnalyticsConsent() {
       <p id={DESCRIPTION_ID}>
         Site deneyimini ve reklam dönüşümlerini ölçmek için isteğe bağlı analiz
         çerezleri kullanıyoruz. Ayrıntılar ve haklarınız için{" "}
-        <Link href="/gizlilik" prefetch={false}>
+        {/* The dialog must not stay open over the policy page. */}
+        <Link
+          href="/gizlilik"
+          prefetch={false}
+          onClick={() => setShowPreferences(false)}
+        >
           Gizlilik ve Çerez Politikası
         </Link>{" "}
         sayfasını inceleyebilirsiniz.

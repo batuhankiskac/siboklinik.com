@@ -40,6 +40,15 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-19 | `src/lib/article-approval.ts` rejectArticle | BND | low | CRLF counted twice -> end of a long rejection note silently cut (same class as BH-14) | fixed | `bughunt-r4` |
 | BH-20 | `src/lib/schema.ts` lastReviewed (articles, services) | BND | low | UTC day instead of the Istanbul day for changes made between 00:00 and 03:00 | fixed | `bughunt-r5` |
 | BH-21 | `src/lib/schema.ts` citation | CONTRACT | low | structured data kept list numbers and Markdown marks that the page removes | fixed | `bughunt-r5` |
+| BH-22 | `src/lib/markdown-media.ts` | BND | medium | the BH-15 fix cut old DOIs that contain `<` and `>` (`...85:1<1::AID-CNCR1>3.0.CO;2-X`), so the link was wrong | fixed | `bughunt-r6` |
+| BH-23 | `src/lib/markdown-media.ts` citations | BND | low | emphasis marks, curly quotes or an ellipsis around an address became part of the link | fixed | `bughunt-r6` |
+| BH-24 | `firebase-admin.ts`, `next.config.ts`, `scripts/*.mjs` | BND | low | blank values copied from `env-example.txt` blocked the documented fallback | fixed | `bughunt-r6` |
+| BH-25 | `contact-stats-server.ts`, `public-paths.ts` | RES | medium | the contact counter stored any page name and campaign id it was sent, so the daily document could grow without limit | fixed | `bughunt-r6` |
+| BH-26 | `src/app/api/olcum/route.ts` | RES | low | oversized bodies were read completely before being refused | fixed | `bughunt-r6` |
+| BH-27 | `AnalyticsConsent.tsx` | STATE | medium | the cookie dialog stayed open over the policy page after following its own link | fixed | `e2e/site.spec.ts` |
+| BH-28 | `src/lib/uploads.ts` | ERR | low | photos above 40 megapixels were reported as unreadable instead of too large | fixed | `bughunt-r6` |
+| BH-29 | `ApprovalActions.tsx` | STATE | low | the typed review note was erased when rejecting failed | fixed | browser check against the fake backend |
+| BH-30 | `ApprovalActions.tsx`, `UnscheduleForm.tsx` | STATE | low | the result message (with the publication date) was never visible, because the handled article leaves the list at once | fixed | `bughunt-r6`, browser check |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -51,6 +60,7 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-09 | whole public site | CONTRACT | - | a fix from rounds 1-4 changed SEO output | rejected (`main` and branch builds crawled with the same data: titles, URLs, canonicals, headings and text are identical; only corrected modification dates differ) | - |
 | R-10 | `MotionObserver.tsx` | STATE | - | an element taller than the screen never reaches the reveal threshold | rejected (no `data-reveal` element is tall enough) | - |
 | R-11 | public pages | CONTRACT | - | broken in-page anchors, duplicate ids, invalid JSON-LD | rejected (crawl found none) | - |
+| R-12 | `src/data/sister-sites.ts` sisterSiteFor | BND | - | upper-case "SIBO" not matched (reported by a sister site) | rejected here (the function is not used in this repo) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -62,6 +72,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | modification date taken from `updatedAt` alone | 3 | `effectiveModifiedAt` |
 | two lists of allowed hosts drifting apart | 1 | BH-10 test compares them |
 | calendar day taken from a UTC timestamp | 2 | no other `slice(0, 10)` on a timestamp is left |
+| request data used as Firestore field names | 2 (page, campaign) | `isPublicPath()`, campaign limit |
+| `process.env.X ?? fallback` with blank values | 5 | grep |
 
 ## Yield
 | round | units | findings | confirmed | rejected | critical |
@@ -71,5 +83,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 3 | rendering, consent, 404, validation x BND/CONTRACT | 10 | 8 | 2 | 0 |
 | 4 | admin e2e, API routes, uploads, scripts, static data, review of rounds 1-3 x BND/STATE/CONTRACT | 6 | 2 | 4 | 0 |
 | 5 | belirtiler, metadata, JSON-LD, motion, contact links, full crawl against `main` x CONTRACT/BND | 5 | 2 | 3 | 0 |
-
-Stopped after round 5: rounds 4 and 5 confirmed no medium or higher bug.
+| 6 | fixes found in the sister sites, checked here x all | 10 | 9 | 1 | 0 |

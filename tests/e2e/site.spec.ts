@@ -368,3 +368,12 @@ test("BH-13: başka sekmede verilen izin GTM'den önce iletilir", async ({ page,
     );
   await expect.poll(order).toEqual(["update", "gtm"]);
 });
+
+test("BH-27: çerez panelindeki politika bağlantısı paneli kapatır", async ({ page }) => {
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await page.getByRole("dialog").getByRole("link").click();
+  await expect(page).toHaveURL(/\/gizlilik$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

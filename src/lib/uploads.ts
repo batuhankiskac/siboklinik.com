@@ -23,10 +23,13 @@ export interface UploadedImage {
 }
 
 async function processImage(source: Buffer): Promise<Buffer> {
-  const image = sharp(source, { limitInputPixels: MAX_INPUT_PIXELS });
-  const metadata = await image.metadata().catch(() => {
-    throw new FormError(UNREADABLE_IMAGE_MESSAGE);
-  });
+  // Reads only the header (no pixels are decoded), so that an image above the
+  // limit is refused below with its own message.
+  const metadata = await sharp(source, { limitInputPixels: false })
+    .metadata()
+    .catch(() => {
+      throw new FormError(UNREADABLE_IMAGE_MESSAGE);
+    });
   if (!metadata.format || !ALLOWED_FORMATS.has(metadata.format)) {
     throw new FormError(IMAGE_TYPE_MESSAGE);
   }
@@ -39,7 +42,7 @@ async function processImage(source: Buffer): Promise<Buffer> {
   }
 
   try {
-    return await image
+    return await sharp(source, { limitInputPixels: MAX_INPUT_PIXELS })
       .rotate()
       .resize({
         width: 1600,
