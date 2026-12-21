@@ -30,10 +30,12 @@ const TURKISH_MAP: Record<string, string> = {
   û: "u",
 };
 
+// A collision number may exceed the limit: a full-length slug can be public as
+// "<slug>-2", and storing that value must keep the URL.
 export function isValidSlug(value: unknown): value is string {
   return (
     typeof value === "string" &&
-    value.length <= MAX_SLUG_LENGTH &&
+    value.replace(/-\d{1,3}$/, "").length <= MAX_SLUG_LENGTH &&
     SLUG_PATTERN.test(value)
   );
 }

@@ -36,10 +36,16 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-15 | `src/lib/markdown-media.ts` citations | BND | low | `<https://...>` in a citation linked to an address ending in `>` | fixed | `bughunt-r3` |
 | BH-16 | `src/lib/text.ts` | BND | low | "2023. ..." at a line start lost the year in descriptions | fixed | `bughunt-r3` |
 | BH-17 | `ArticlePreview.tsx` | CONTRACT | low | approval preview dropped `tel:` / `whatsapp:` links that the public page shows | fixed | `bughunt-r3` |
+| BH-18 | `src/lib/slug.ts` isValidSlug | BND | low | a stored full-length slug with a collision number was ignored, so the BH-07 freeze did not hold for it | fixed | `bughunt-r4` |
+| BH-19 | `src/lib/article-approval.ts` rejectArticle | BND | low | CRLF counted twice -> end of a long rejection note silently cut (same class as BH-14) | fixed | `bughunt-r4` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
 | R-04 | `publish-schedule.ts` | BND | - | taken or past slot | rejected (3000 random runs, always 10:00 on a free future day) | - |
+| R-05 | `uploads.ts` | BND | - | wrong type, corrupt, rotated, huge or oddly named image | rejected (10 real files: rotated, resized or refused with a clear message) | - |
+| R-06 | admin panel on a production build | CONTRACT | - | approve, schedule, reject, unschedule, create, edit, delete, logout | rejected (full walkthrough against a fake Firestore behaves as specified) | - |
+| R-07 | `scripts/seed-content.mjs` --force | STATE | - | new title on a document without `slug` would move its URL | rejected (`seed/content.json` is empty; note for the owner) | - |
+| R-08 | `belirtiler.json`, `hizmetler.json`, `site.json` | CONTRACT | - | broken internal links or citation numbers | rejected (all resolve) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -57,3 +63,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 1 | admin auth x SEC, admin writes x ERR/STATE | 6 | 5 | 1 | 1 |
 | 2 | slugs, services, cache, SEO dates x STATE/ERR | 5 | 4 | 1 | 0 |
 | 3 | rendering, consent, 404, validation x BND/CONTRACT | 10 | 8 | 2 | 0 |
+| 4 | admin e2e, API routes, uploads, scripts, static data, review of rounds 1-3 x BND/STATE/CONTRACT | 6 | 2 | 4 | 0 |

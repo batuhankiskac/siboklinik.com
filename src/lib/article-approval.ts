@@ -60,7 +60,8 @@ export async function approveArticle(
 export async function rejectArticle(id: string, note: string): Promise<void> {
   const db = database();
   const ref = db.collection("articles").doc(id);
-  const trimmed = (note ?? "").trim().slice(0, REVIEW_NOTE_MAX);
+  // Browsers submit line breaks as CRLF but count them as one character.
+  const trimmed = (note ?? "").replace(/\r\n?/g, "\n").trim().slice(0, REVIEW_NOTE_MAX);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new FormError("Makale bulunamadı");
