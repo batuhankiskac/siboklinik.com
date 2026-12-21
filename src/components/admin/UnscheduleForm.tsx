@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { unscheduleArticleAction, type FormState } from "@/app/admin/actions";
+import { guardAction } from "@/lib/guard-action";
 import SubmitButton from "./SubmitButton";
 import styles from "./ApprovalActions.module.css";
 
@@ -11,7 +12,7 @@ export function UnscheduleForm({ id }: { id: string }) {
   const [state, formAction, pending] = useActionState<
     StateWithSuccess,
     FormData
-  >(unscheduleArticleAction, {});
+  >(guardAction(unscheduleArticleAction), {});
 
   return (
     <form action={formAction} className={styles.actions}>

@@ -209,17 +209,9 @@ export const getArticle = cache(
   },
 );
 
-// Services as stored in Firestore, without the static fallback. The admin
-// panel uses this so it only lists documents that can actually be edited.
-export const getStoredServices = cache(
+// Services as stored in Firestore, without the static fallback.
+const getStoredServices = cache(
   (): Promise<Service[]> => orFallback(cachedServices, []),
-);
-
-export const getStoredService = cache(
-  async (id: string): Promise<Service | null> => {
-    const services = await getStoredServices();
-    return services.find((service) => service.id === id) ?? null;
-  },
 );
 
 // Public services at /hizmetler/<slug>. An empty collection or any read error

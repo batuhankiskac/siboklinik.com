@@ -65,6 +65,9 @@ vi.mock("@/lib/content-admin-read", () => ({
   listPendingArticles: mocks.listPendingArticles,
   listScheduledArticles: mocks.listScheduledArticles,
   countPending: mocks.countPending,
+  listStoredServices: vi.fn(async () => []),
+  getServiceForAdmin: vi.fn(async () => null),
+  listStoredVideos: vi.fn(async () => []),
 }));
 vi.mock("@/lib/content", () => ({
   getArticle: mocks.getArticle,

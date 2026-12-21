@@ -1,11 +1,13 @@
 import AdminContentList from "@/components/admin/AdminContentList";
-import { getStoredServices } from "@/lib/content";
+import { requireAdmin } from "@/lib/auth";
+import { listStoredServices } from "@/lib/content-admin-read";
 import { deleteService } from "../actions";
 
 // Yalnız Firestore'daki belgeler listelenir; public sayfalardaki sabit yedek
 // liste (src/data/hizmetler.json) burada düzenlenemez.
 export default async function ServicesAdminPage() {
-  const services = await getStoredServices();
+  await requireAdmin();
+  const services = await listStoredServices();
   return (
     <AdminContentList
       title="Hizmetler"

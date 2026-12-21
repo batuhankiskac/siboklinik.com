@@ -1,4 +1,8 @@
-import { FieldValue, type DocumentData } from "firebase-admin/firestore";
+import {
+  FieldValue,
+  type CollectionReference,
+  type DocumentData,
+} from "firebase-admin/firestore";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import type { ContentCollectionConfig } from "./content-collections";
@@ -34,6 +38,28 @@ function currentImage(data: DocumentData) {
           : null,
     imagePath: typeof data.imagePath === "string" ? data.imagePath : null,
   };
+}
+
+// Removes an image a document no longer uses. A revised article can carry over
+// the image of the article it revises, so a file another document still shows
+// is kept. If that cannot be checked, an orphaned file is the safer outcome.
+async function deleteUnusedImage(
+  collectionRef: CollectionReference,
+  image: ReturnType<typeof currentImage>,
+): Promise<void> {
+  if (image.imageUrl) {
+    try {
+      const sharing = await collectionRef
+        .where("imageUrl", "==", image.imageUrl)
+        .limit(1)
+        .get();
+      if (!sharing.empty) return;
+    } catch (error) {
+      console.error("Görselin kullanımı denetlenemedi, silinmedi:", error);
+      return;
+    }
+  }
+  await deleteImage(image.imageUrl, image.imagePath);
 }
 
 function errorState(error: unknown): FormState {
@@ -108,7 +134,7 @@ export async function saveContent(
       throw error;
     }
     if (uploaded && replaced) {
-      await deleteImage(replaced.imageUrl, replaced.imagePath);
+      await deleteUnusedImage(collectionRef, replaced);
     }
   } catch (error) {
     return errorState(error);
@@ -127,7 +153,8 @@ export async function deleteContent(
   try {
     const docId = assertDocumentId(id);
     const db = database();
-    const reference = db.collection(config.collection).doc(docId);
+    const collectionRef = db.collection(config.collection);
+    const reference = collectionRef.doc(docId);
     const previous = await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(reference);
       if (!snapshot.exists) return null;
@@ -137,7 +164,7 @@ export async function deleteContent(
     // Belge silindikten sonra etiket hemen güncellenir; görsel silme hatası
     // belgenin silinmiş olduğu gerçeğini değiştirmez.
     updateTag(config.cacheTag);
-    if (previous) await deleteImage(previous.imageUrl, previous.imagePath);
+    if (previous) await deleteUnusedImage(collectionRef, previous);
     return {};
   } catch (error) {
     return errorState(error);

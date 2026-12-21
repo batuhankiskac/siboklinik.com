@@ -6,6 +6,7 @@ import {
   rejectArticleAction,
   type FormState,
 } from "@/app/admin/actions";
+import { guardAction } from "@/lib/guard-action";
 import SubmitButton from "./SubmitButton";
 import styles from "./ApprovalActions.module.css";
 
@@ -15,11 +16,11 @@ export function ApprovalActions({ id }: { id: string }) {
   const [approveState, approveForm, approving] = useActionState<
     StateWithSuccess,
     FormData
-  >(approveArticleAction, {});
+  >(guardAction(approveArticleAction), {});
   const [rejectState, rejectForm, rejecting] = useActionState<
     StateWithSuccess,
     FormData
-  >(rejectArticleAction, {});
+  >(guardAction(rejectArticleAction), {});
   const [rejectOpen, setRejectOpen] = useState(false);
   const busy = approving || rejecting;
   const error = approveState.error ?? rejectState.error;

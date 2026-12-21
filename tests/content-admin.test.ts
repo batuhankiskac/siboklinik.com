@@ -52,8 +52,15 @@ import { FormError } from "@/lib/validation";
 const docRef = { id: "doc-1" };
 // doc(id) mevcut belge referansını, doc() ise yeni belge için set() içeren nesneyi döner.
 const docFn = (id?: string) => (id ? docRef : { set: mocks.set });
+// No other document shares the replaced/deleted image.
+const where = vi.fn(() => ({
+  limit: () => ({ get: async () => ({ empty: true, docs: [] }) }),
+}));
 const db = {
-  collection: vi.fn((): { doc: typeof docFn } => ({ doc: docFn })),
+  collection: vi.fn((): { doc: typeof docFn; where: typeof where } => ({
+    doc: docFn,
+    where,
+  })),
   runTransaction: vi.fn(async (work: (tx: typeof mocks.tx) => unknown) =>
     work(mocks.tx),
   ),

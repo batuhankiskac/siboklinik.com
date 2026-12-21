@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "@/app/admin/actions";
+import { guardAction } from "@/lib/guard-action";
 import { IMAGE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from "@/lib/validation";
 import SubmitButton from "./SubmitButton";
 import styles from "./AdminForm.module.css";
@@ -17,7 +18,7 @@ export default function AdminActionForm({
   submitLabel,
   children,
 }: AdminActionFormProps) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(guardAction(action), {});
   const [clientError, setClientError] = useState<string | null>(null);
   const error = clientError ?? state.error;
 
