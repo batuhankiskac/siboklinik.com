@@ -1,7 +1,6 @@
 // Regression tests for bug hunt round 3 (see .bughunt/ledger.md).
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import nextConfig from "../next.config";
 import ArticlePreview from "@/components/admin/ArticlePreview";
 import ContentDetail from "@/components/ContentDetail";
 import { CONSENT_DEFAULT_SCRIPT } from "@/lib/consent";
@@ -14,6 +13,7 @@ import {
 import { excerpt } from "@/lib/text";
 import { optionalLines, requiredText } from "@/lib/validation";
 import type { Article } from "@/types/content";
+import { loadNextConfig } from "./load-next-config";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/yok" }));
 vi.mock("@/components/AnalyticsConsent", () => ({
@@ -22,7 +22,7 @@ vi.mock("@/components/AnalyticsConsent", () => ({
 
 describe("BH-10 the CSP allows every image host the Markdown renderer accepts", () => {
   it("lists all hosts in img-src", async () => {
-    const rules = await nextConfig.headers!();
+    const rules = await (await loadNextConfig()).headers!();
     const csp = rules[0].headers.find((x) => x.key === "Content-Security-Policy")!.value;
     const imgSrc = csp.split("; ").find((x) => x.startsWith("img-src "))!;
     for (const host of ALLOWED_IMAGE_HOSTS) {
