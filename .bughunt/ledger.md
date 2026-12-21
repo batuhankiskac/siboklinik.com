@@ -67,6 +67,13 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-46 | `Footer.tsx` | STATE | low | the footer year was fixed when the server started | fixed | `bughunt-r12` |
 | BH-47 | `VideoFields.tsx` | CONTRACT | low | the browser refused YouTube addresses without `https://`, which the server accepts | fixed | `bughunt-r12` |
 | BH-48 | `ContentDetail.module.css` | BND | low | a very long word in a related article title was cut off at 320 px | fixed | `bughunt-r12` |
+| BH-49 | `src/app/admin/layout.module.css` | STATE | medium | the result message added for BH-30 was off screen after approving any article but the first | fixed | `bughunt-r13`, browser check |
+| BH-50 | `olcum.module.css` | BND | low | on phones the first column of the measurement tables was one letter wide | fixed | `bughunt-r13`, browser check |
+| BH-51 | `AdminContentList.module.css`, `ArticlePreview.module.css` | BND | low | one long address in a text pushed the buttons of every row off the screen | fixed | `bughunt-r13`, browser check |
+| BH-52 | `src/lib/content-admin.ts` | ERR | low | a chosen empty image file was ignored and the save reported success | fixed | `bughunt-r13`, browser check |
+| BH-53 | `AnalyticsConsent.tsx` | STATE | medium | on the 404 page of a missing article, service or symptom the consent defaults and the saved choice never reached the data layer before GTM | fixed | `e2e/site.spec.ts` |
+| BH-54 | `ContactClickTracker.tsx` | CONTRACT | low | opening WhatsApp with the middle mouse button was not counted | fixed | `e2e/site.spec.ts` |
+| BH-55 | `src/app/not-found.tsx` | STATE | low | the footer year of the root 404 page stayed at the build year | fixed | build output (page now refreshes every 5 minutes) |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -89,6 +96,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-20 | `src/lib/publish-schedule.ts` | BND | - | 20,000 random moments around Istanbul midnight, 2015-2039, two server time zones | rejected (always 10:00 on the first free day) | - |
 | R-21 | rest of `src/lib`, `src/app/api`, `src/proxy.ts` | CONTRACT | - | mutation run and reading of every surviving line | rejected (no defect; login, sign-out, counter origin check and upload had no unit tests and are now pinned in `session-route.test.ts`) | - |
 | R-22 | article list cache | PERF | - | 1500 articles (about four years at one per day) | rejected (1.2 MB of the 2 MB entry limit, pages answer well under a second) | - |
+| R-23 | `next.config.ts` redirects | CONTRACT | - | an old address on `www` takes two permanent redirects | accepted (it ends at the right page; only when the host does not redirect `www` itself) | - |
+| R-24 | metadata, robots, sitemap, JSON-LD, CSP, cache headers | CONTRACT | - | production build over HTTP and in Chromium | rejected (no defect; real Google tags could not be loaded offline) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -118,3 +127,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 10 | fresh review of rounds 6-9, mutation run on 8 `src/lib` files (its two relevant gaps, long-title slugs and unknown service paths, are now pinned) x STATE/BND | 5 | 5 | 0 | 0 |
 | 11 | outage behaviour of list pages, schedule dates, mutation run on the remaining files x ERR/BND/CONTRACT | 3 | 0 | 3 | 0 |
 | 12 | blind review of client components, CSS, data files and the smaller admin forms; list size x STATE/BND/CONTRACT/PERF | 9 | 8 | 1 | 0 |
+| 13 | two blind reviews: admin panel in the browser; SEO output, CSP, consent, headers x STATE/BND/ERR/CONTRACT | 9 | 7 | 2 | 0 |

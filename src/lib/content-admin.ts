@@ -22,7 +22,10 @@ export type FormState = { error?: string };
 
 function selectedFile(formData: FormData): File | null {
   const value = formData.get("image");
-  return value instanceof File && value.size > 0 ? value : null;
+  if (!(value instanceof File)) return null;
+  // Without a choice an empty file without an image type arrives. A chosen empty
+  // image is kept, so that validateImageFile reports it.
+  return value.size > 0 || value.type.startsWith("image/") ? value : null;
 }
 
 function database() {

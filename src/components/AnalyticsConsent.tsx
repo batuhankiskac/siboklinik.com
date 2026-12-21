@@ -11,6 +11,7 @@ import {
 import ContactClickTracker from "@/components/ContactClickTracker";
 import { gtag, loadGtm } from "@/lib/analytics";
 import {
+  CONSENT_DEFAULT_SCRIPT,
   CONSENT_STORAGE_KEY,
   consentPayload,
   OPEN_CONSENT_EVENT,
@@ -141,6 +142,16 @@ export default function AnalyticsConsent() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showPreferences, closePanel]);
+
+  // The layout's inline script does not run when React creates the layout in the
+  // browser (404 of a detail page). It defines window.gtag; without it the same
+  // script is added here, before GTM can load.
+  useEffect(() => {
+    if ("gtag" in window) return;
+    const script = document.createElement("script");
+    script.textContent = CONSENT_DEFAULT_SCRIPT;
+    document.head.appendChild(script);
+  }, []);
 
   // Kabul edilmiş tercih (bu sayfada veya başka sekmede) GTM'i yükler.
   useEffect(() => {

@@ -490,3 +490,39 @@ test("BH-45: ekrandan çok uzun bir bölüm de kaydırınca görünür", async (
   );
   await expect(section).toHaveCSS("opacity", "1");
 });
+
+test("BH-53: bulunamayan makale sayfasında da consent varsayılanı GTM'den önce yazılır", async ({
+  page,
+  context,
+}) => {
+  await context.route(/googletagmanager\.com/, (route) => route.abort());
+  await page.addInitScript(() => localStorage.setItem("analytics-consent", "accepted"));
+  await page.goto("/makaleler/boyle-bir-makale-yok");
+  const order = () =>
+    page.evaluate(() =>
+      (window.dataLayer ?? []).flatMap((entry) => {
+        const item = entry as { event?: string } & ArrayLike<unknown>;
+        if (item.event === "gtm.js") return ["gtm"];
+        return item[0] === "consent" ? [item[1]] : [];
+      }),
+    );
+  await expect.poll(order).toEqual(["default", "update", "gtm"]);
+});
+
+test("BH-54: WhatsApp bağlantısına orta tuşla tıklama da sayılır", async ({ page, context }) => {
+  await context.route(/wa\.me|whatsapp\.com/, (route) => route.abort());
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  const clicks = () =>
+    page.evaluate(
+      () =>
+        (window.dataLayer ?? []).filter(
+          (entry) => (entry as { event?: string }).event === "contact_click",
+        ).length,
+    );
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("link", { name: "Telefonla ara" }).click({ button: "middle" });
+  expect(await clicks()).toBe(0);
+  await footer.getByRole("link", { name: /WhatsApp/ }).click({ button: "middle" });
+  await expect.poll(clicks).toBe(1);
+});

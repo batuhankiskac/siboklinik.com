@@ -77,7 +77,7 @@ export default async function MeasurementPage() {
   }
 
   return (
-    <section className={listStyles.container}>
+    <section className={`${listStyles.container} ${styles.page}`}>
       <div className={listStyles.header}>
         <h1 className={listStyles.title}>Ölçüm</h1>
       </div>
