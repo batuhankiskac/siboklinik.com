@@ -77,6 +77,9 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-16 | article pages around `publishAt` | STATE | - | page, list, related links, sitemap and id redirect on a production build with a short cache time | rejected (hidden before, visible right after; an address opened before publication answers 404 once more, then 200) | - |
 | R-17 | public pages at 320 px and 1280 px | CONTRACT | - | axe audit, keyboard order in menu and cookie dialog, focus return, horizontal overflow | rejected (only the small gold section labels on the home page are slightly under the contrast target, 4.08 instead of 4.5: design choice, noted for the owner) | - |
 | R-18 | 404 of a missing article, service or symptom | CONTRACT | - | empty without JavaScript | rejected (framework renders `notFound()` of a dynamic page in the browser; status and `noindex` are correct) | - |
+| R-19 | list pages and sitemap during an outage | ERR | - | production build with a short cache time, backend stopped for several cache periods | rejected (last good content served in milliseconds, recovers by itself) | - |
+| R-20 | `src/lib/publish-schedule.ts` | BND | - | 20,000 random moments around Istanbul midnight, 2015-2039, two server time zones | rejected (always 10:00 on the first free day) | - |
+| R-21 | rest of `src/lib`, `src/app/api`, `src/proxy.ts` | CONTRACT | - | mutation run and reading of every surviving line | rejected (no defect; login, sign-out, counter origin check and upload had no unit tests and are now pinned in `session-route.test.ts`) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -104,3 +107,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 8 | parsers and slugs with random input, cache timing around `publishAt` x BND/STATE | 2 | 0 | 2 | 0 |
 | 9 | public pages: axe, keyboard, 320 px, no JavaScript x CONTRACT/STATE | 3 | 1 | 2 | 0 |
 | 10 | fresh review of rounds 6-9, mutation run on 8 `src/lib` files (its two relevant gaps, long-title slugs and unknown service paths, are now pinned) x STATE/BND | 5 | 5 | 0 | 0 |
+| 11 | outage behaviour of list pages, schedule dates, mutation run on the remaining files x ERR/BND/CONTRACT | 3 | 0 | 3 | 0 |
