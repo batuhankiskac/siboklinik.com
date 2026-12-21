@@ -2,12 +2,15 @@ import {
   FieldValue,
   type CollectionReference,
   type DocumentData,
+  type Transaction,
 } from "firebase-admin/firestore";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import type { ContentCollectionConfig } from "./content-collections";
 import { getAdminDb } from "./firebase-admin";
-import { baseSlug, isValidSlug, slugify } from "./slug";
+import { isPublic } from "./article-status";
+import { toArticleSummary } from "./normalize";
+import { assignSlugs, baseSlug, isValidSlug, slugify } from "./slug";
 import { deleteImage, uploadImage, type UploadedImage } from "./uploads";
 import {
   assertDocumentId,
@@ -60,6 +63,29 @@ async function deleteUnusedImage(
     }
   }
   await deleteImage(image.imageUrl, image.imagePath);
+}
+
+// Documents sharing a base slug are numbered at read time (slug, slug-2, ...),
+// so deleting one would renumber the others and break their indexed URLs.
+// Returns the current public slug of every document that would move.
+async function slugsMovedByDelete(
+  transaction: Transaction,
+  collectionRef: CollectionReference,
+  deletedId: string,
+): Promise<{ id: string; slug: string }[]> {
+  const snapshot = await transaction.get(
+    collectionRef.select("title", "slug", "status", "publishAt", "createdAt"),
+  );
+  const now = new Date();
+  const visible = snapshot.docs
+    .map((document) => toArticleSummary(document.id, document.data()))
+    .filter((item) => isPublic(item, now));
+  const before = assignSlugs(visible);
+  const after = assignSlugs(visible.filter((item) => item.id !== deletedId));
+  return [...after.entries()].flatMap(([id, slug]) => {
+    const current = before.get(id)!;
+    return current === slug ? [] : [{ id, slug: current }];
+  });
 }
 
 function errorState(error: unknown): FormState {
@@ -158,6 +184,12 @@ export async function deleteContent(
     const previous = await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(reference);
       if (!snapshot.exists) return null;
+      const moved = config.stableSlug
+        ? await slugsMovedByDelete(transaction, collectionRef, docId)
+        : [];
+      for (const { id: otherId, slug } of moved) {
+        transaction.update(collectionRef.doc(otherId), { slug });
+      }
       transaction.delete(reference);
       return currentImage(snapshot.data()!);
     });

@@ -54,3 +54,15 @@ export function effectivePublishedAt(a: {
 }): string | null {
   return a.publishAt ?? a.createdAt;
 }
+
+// Last public change. Approval updates the document before publishAt, so the
+// publication itself is the latest change until the next edit.
+export function effectiveModifiedAt(a: {
+  publishAt?: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}): string | null {
+  const published = effectivePublishedAt(a);
+  if (!a.updatedAt || !published) return a.updatedAt ?? published;
+  return a.updatedAt > published ? a.updatedAt : published;
+}

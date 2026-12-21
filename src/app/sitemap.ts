@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { effectiveModifiedAt } from "@/lib/article-status";
 import { getArticles, getServices, getVideos, servicePath } from "@/lib/content";
 import { SITE_URL } from "@/lib/site";
 import { symptoms } from "@/lib/static-content";
@@ -35,9 +36,9 @@ async function readOrEmpty<T>(label: string, read: () => Promise<T[]>): Promise<
 
 // Belirti sayfaları sabit içeriktir (src/data/belirtiler.json); hizmetler
 // Firestore'dan (boşsa src/data/hizmetler.json'dan) gelir.
-const detailRoute = (path: string, item: { updatedAt: string | null; createdAt: string | null }) => ({
+const detailRoute = (path: string, item: Parameters<typeof effectiveModifiedAt>[0]) => ({
   url: `${SITE_URL}${path}`,
-  lastModified: item.updatedAt ?? item.createdAt ?? undefined,
+  lastModified: effectiveModifiedAt(item) ?? undefined,
   changeFrequency: "monthly" as const,
   priority: 0.7,
 });

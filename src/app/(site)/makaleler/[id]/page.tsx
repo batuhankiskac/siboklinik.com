@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import ContentDetail from "@/components/ContentDetail";
-import { effectivePublishedAt } from "@/lib/article-status";
+import { effectiveModifiedAt, effectivePublishedAt } from "@/lib/article-status";
 import {
   articlePath,
   getArticle,
   getArticles,
+  getServices,
   resolveArticleParam,
 } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
 import { relatedArticles } from "@/lib/related";
 import { serviceLinkFor } from "@/data/service-links";
 import { articleSchema } from "@/lib/schema";
+import { servicePath } from "@/lib/services";
 import { excerpt } from "@/lib/text";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -39,7 +41,7 @@ export async function generateMetadata({
     image: article.imageUrl,
     type: "article",
     publishedTime: effectivePublishedAt(article),
-    modifiedTime: article.updatedAt,
+    modifiedTime: effectiveModifiedAt(article),
   });
 }
 
@@ -58,6 +60,8 @@ export default async function ArticleDetailPage({ params }: PageProps) {
     href: articlePath(item),
     title: item.title,
   }));
+
+  const services = new Set((await getServices()).map(servicePath));
 
   return (
     <ContentDetail
@@ -83,7 +87,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
       markdown={article.content}
       citations={article.citations}
       related={related}
-      service={serviceLinkFor(article)}
+      service={serviceLinkFor(article, services)}
     />
   );
 }

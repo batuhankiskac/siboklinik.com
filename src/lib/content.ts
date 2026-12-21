@@ -214,22 +214,33 @@ const getStoredServices = cache(
   (): Promise<Service[]> => orFallback(cachedServices, []),
 );
 
+const loadServices = cache(
+  async (): Promise<{ services: Service[]; readError: unknown }> => {
+    try {
+      const stored = await getStoredServices();
+      return { services: pickServices(stored, staticServices), readError: null };
+    } catch (error) {
+      console.error("Hizmetler okunamadı; sabit içerik kullanılıyor.", error);
+      return { services: pickServices(null, staticServices), readError: error };
+    }
+  },
+);
+
 // Public services at /hizmetler/<slug>. An empty collection or any read error
 // falls back to src/data/hizmetler.json so the section is never empty.
-export const getServices = cache(async (): Promise<Service[]> => {
-  let stored: Service[] | null = null;
-  try {
-    stored = await getStoredServices();
-  } catch (error) {
-    console.error("Hizmetler okunamadı; sabit içerik kullanılıyor.", error);
-  }
-  return pickServices(stored, staticServices);
-});
+export async function getServices(): Promise<Service[]> {
+  return (await loadServices()).services;
+}
 
 export { servicePath };
 
 // Resolves a URL segment to a public service. `redirectTo` is set when the
 // segment is a Firestore id that differs from the slug (308 to the slug URL).
-export const resolveServiceParam = cache(async (param: string) =>
-  resolveService(await getServices(), param),
-);
+// A service missing from the fallback list after a failed read may well exist,
+// so the read error is thrown: returning null would cache a 404 for a live page.
+export const resolveServiceParam = cache(async (param: string) => {
+  const { services, readError } = await loadServices();
+  const resolved = resolveService(services, param);
+  if (!resolved && readError) throw readError;
+  return resolved;
+});

@@ -65,6 +65,9 @@ export function articleSchema({
   const url = `${SITE_URL}${path}`;
   const modified = updatedAt ?? createdAt;
   const published = publishedAt ?? createdAt;
+  // Search engines reject a modification date before the publication date.
+  const dateModified =
+    modified && published && published > modified ? published : modified;
 
   return {
     "@context": "https://schema.org",
@@ -95,7 +98,7 @@ export function articleSchema({
         inLanguage: "tr-TR",
         ...(imageUrl ? { image: imageUrl } : {}),
         ...(published ? { datePublished: published } : {}),
-        ...(modified ? { dateModified: modified } : {}),
+        ...(dateModified ? { dateModified } : {}),
         ...(citations.length > 0 ? { citation: citations } : {}),
       },
     ],

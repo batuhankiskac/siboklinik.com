@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { serviceLinkFor } from "@/data/service-links";
+import { serviceLinkFor as linkFor } from "@/data/service-links";
+import { servicePath } from "@/lib/services";
+import { services } from "@/lib/static-content";
+
+const live = new Set(services.map(servicePath));
+const serviceLinkFor = (topic: { title: string }) => linkFor(topic, live)!;
 
 describe("makale → hizmet bağlantısı", () => {
   it("her makale sitenin bir sayfasına bağlanır", () => {
