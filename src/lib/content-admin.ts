@@ -52,11 +52,14 @@ async function deleteUnusedImage(
 ): Promise<void> {
   if (image.imageUrl) {
     try {
-      const sharing = await collectionRef
-        .where("imageUrl", "==", image.imageUrl)
-        .limit(1)
-        .get();
-      if (!sharing.empty) return;
+      // Old documents keep the address in `image` (see normalize.ts).
+      for (const field of ["imageUrl", "image"]) {
+        const sharing = await collectionRef
+          .where(field, "==", image.imageUrl)
+          .limit(1)
+          .get();
+        if (!sharing.empty) return;
+      }
     } catch (error) {
       console.error("Görselin kullanımı denetlenemedi, silinmedi:", error);
       return;
@@ -81,11 +84,21 @@ async function slugsMovedByDelete(
     .map((document) => toArticleSummary(document.id, document.data()))
     .filter((item) => isPublic(item, now));
   const before = assignSlugs(visible);
-  const after = assignSlugs(visible.filter((item) => item.id !== deletedId));
-  return [...after.entries()].flatMap(([id, slug]) => {
-    const current = before.get(id)!;
-    return current === slug ? [] : [{ id, slug: current }];
-  });
+  let remaining = visible.filter((item) => item.id !== deletedId);
+  const moved: { id: string; slug: string }[] = [];
+  // Storing one slug can free the base slug it hid behind and move yet another
+  // document, so this repeats until every URL stays where it was.
+  for (;;) {
+    const after = assignSlugs(remaining);
+    const next = remaining.filter((item) => after.get(item.id) !== before.get(item.id));
+    if (next.length === 0) return moved;
+    const frozen = new Map(next.map(({ id }) => [id, before.get(id)!]));
+    if ([...frozen.keys()].every((id) => moved.some((item) => item.id === id))) return moved;
+    moved.push(...[...frozen].map(([id, slug]) => ({ id, slug })));
+    remaining = remaining.map((item) =>
+      frozen.has(item.id) ? { ...item, slug: frozen.get(item.id)! } : item,
+    );
+  }
 }
 
 function errorState(error: unknown): FormState {

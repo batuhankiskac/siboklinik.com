@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   }),
   set: vi.fn(),
   tx: { get: vi.fn(), update: vi.fn(), delete: vi.fn() },
-  requireAdmin: vi.fn(),
+  adminSessionError: vi.fn(),
   approveArticle: vi.fn(),
   rejectArticle: vi.fn(),
   unscheduleArticle: vi.fn(),
@@ -24,8 +24,7 @@ vi.mock("next/cache", () => ({ updateTag: mocks.updateTag }));
 vi.mock("@/lib/firebase-admin", () => ({ getAdminDb: mocks.getAdminDb }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", () => ({
-  requireAdmin: mocks.requireAdmin,
-  getAdminSession: vi.fn(),
+  adminSessionError: mocks.adminSessionError,
 }));
 vi.mock("@/lib/article-approval", () => ({
   approveArticle: mocks.approveArticle,
@@ -89,7 +88,7 @@ beforeEach(() => {
   mocks.getAdminDb.mockReturnValue(db);
   mocks.set.mockReset();
   mocks.tx.get.mockResolvedValue({ exists: true, data: () => ({}) });
-  mocks.requireAdmin.mockResolvedValue({ uid: "admin" });
+  mocks.adminSessionError.mockResolvedValue(null);
   mocks.approveArticle.mockResolvedValue({ publishAt: "2026-03-11T07:00:00.000Z" });
   mocks.rejectArticle.mockResolvedValue(undefined);
   mocks.unscheduleArticle.mockResolvedValue(undefined);
@@ -409,21 +408,22 @@ describe("onay sunucu eylemleri (AC12)", () => {
   ] as const;
 
   describe.each(actions)("%s", (_name, action, lib) => {
-    it("önce requireAdmin çağrılır; yetkisiz ise hiçbir şey yapılmaz", async () => {
-      mocks.requireAdmin.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
+    it("önce adminSessionError çağrılır; yetkisiz ise hiçbir şey yapılmaz", async () => {
+      const denied = { error: "Oturum yok" };
+      mocks.adminSessionError.mockResolvedValue(denied);
 
-      await Promise.resolve(action({}, idForm("doc-1"))).catch(() => undefined);
+      await expect(action({}, idForm("doc-1"))).resolves.toEqual(denied);
 
-      expect(mocks.requireAdmin).toHaveBeenCalled();
+      expect(mocks.adminSessionError).toHaveBeenCalled();
       expect(lib).not.toHaveBeenCalled();
       expect(mocks.getAdminDb).not.toHaveBeenCalled();
       expect(mocks.updateTag).not.toHaveBeenCalled();
     });
 
-    it("requireAdmin, kütüphane fonksiyonundan önce çağrılır", async () => {
+    it("adminSessionError, kütüphane fonksiyonundan önce çağrılır", async () => {
       await action({}, idForm("doc-1"));
 
-      expect(mocks.requireAdmin.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(mocks.adminSessionError.mock.invocationCallOrder[0]).toBeLessThan(
         lib.mock.invocationCallOrder[0],
       );
     });

@@ -125,6 +125,21 @@ describe("BH-07 deleting an article never moves another article's URL", () => {
     expect(store["articles/b"]).not.toHaveProperty("updatedAt");
   });
 
+  it("BH-32 also keeps a URL that would move because of the frozen ones", async () => {
+    const at = (month: string) => ts(`2026-${month}-01T00:00:00Z`);
+    const store: Store = {
+      "articles/a": { title: "SIBO", createdAt: at("01") },
+      "articles/b": { title: "SIBO", createdAt: at("02") },
+      "articles/d": { title: "SIBO 2", createdAt: at("03") },
+      "articles/u": { title: "SIBO", createdAt: at("04") },
+    };
+    h.getAdminDb.mockReturnValue(firestore(store));
+    const { a: removed, ...others } = await urls();
+    expect(removed).toBe("sibo");
+    await remove("a");
+    expect(await urls()).toEqual(others);
+  });
+
   it("writes nothing to other documents when no URL would move", async () => {
     const store: Store = {
       "articles/a": { title: "A", createdAt: ts("2026-01-01T00:00:00Z") },

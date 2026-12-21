@@ -192,4 +192,21 @@ describe("BH-04 / BH-05 deleting content", () => {
     await expect(deleteContent(articleCollection, "live")).resolves.toEqual({});
     expect(remove).toHaveBeenCalledTimes(1);
   });
+
+  it("BH-33 keeps an image that an old document shows through its `image` field", async () => {
+    const remove = vi.fn(async () => undefined);
+    h.getAdminStorage.mockReturnValue({
+      bucket: () => ({ name: "bucket", file: () => ({ delete: remove }) }),
+    });
+    h.getAdminDb.mockReturnValue(
+      firestore({
+        "articles/old": { title: "A", image: IMAGE },
+        "articles/new": { title: "B", imageUrl: IMAGE },
+      }),
+    );
+    const { deleteContent } = await import("@/lib/content-admin");
+    const { articleCollection } = await import("@/lib/content-collections");
+    await expect(deleteContent(articleCollection, "new")).resolves.toEqual({});
+    expect(remove).not.toHaveBeenCalled();
+  });
 });

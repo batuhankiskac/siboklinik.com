@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 export const ACTION_FAILED_MESSAGE =
-  "İşlem tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.";
+  "İşlem tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin. Sorun sürerse yeni bir sekmede giriş yapıp bu sayfadan tekrar deneyin.";
 
 // A server action call can fail before the action itself runs (network error,
 // new deployment, request too large). Without this wrapper useActionState

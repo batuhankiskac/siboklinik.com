@@ -49,6 +49,10 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-28 | `src/lib/uploads.ts` | ERR | low | photos above 40 megapixels were reported as unreadable instead of too large | fixed | `bughunt-r6` |
 | BH-29 | `ApprovalActions.tsx` | STATE | low | the typed review note was erased when rejecting failed | fixed | browser check against the fake backend |
 | BH-30 | `ApprovalActions.tsx`, `UnscheduleForm.tsx` | STATE | low | the result message (with the publication date) was never visible, because the handled article leaves the list at once | fixed | `bughunt-r6`, browser check |
+| BH-31 | `src/lib/auth.ts`, `src/app/admin/actions.ts`, `guard-action.ts` | ERR | medium | when the session ended or could not be verified during a save, the redirect to the login page threw the typed text away; now the form stays and says what to do | fixed | `bughunt-r7`, browser check |
+| BH-32 | `src/lib/content-admin.ts` | STATE | low | the BH-07 freeze could itself free a base slug and move a further article | fixed | `bughunt-r2` |
+| BH-33 | `src/lib/content-admin.ts` | STATE | low | the BH-05 check missed old documents that keep the address in `image` | fixed | `bughunt-r1` |
+| BH-34 | `src/app/admin/not-found.tsx` | STATE | low | since BH-12 a missing record in the panel showed the public 404 page with cookie consent and analytics | fixed | `bughunt-r7`, browser check |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -61,6 +65,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-10 | `MotionObserver.tsx` | STATE | - | an element taller than the screen never reaches the reveal threshold | rejected (no `data-reveal` element is tall enough) | - |
 | R-11 | public pages | CONTRACT | - | broken in-page anchors, duplicate ids, invalid JSON-LD | rejected (crawl found none) | - |
 | R-12 | `src/data/sister-sites.ts` sisterSiteFor | BND | - | upper-case "SIBO" not matched (reported by a sister site) | rejected here (the function is not used in this repo) | - |
+| R-13 | admin panel, two tabs | CONC | - | same article approved twice, edited after deletion, double click on save, page load during an outage | rejected (one result each, clear messages, nothing lost) | - |
+| R-14 | `src/lib/slug.ts` | BND | - | BH-18 changes how a stored 81-84 character slug ending in a number is read | accepted (such a slug is only written by the BH-07 freeze) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -84,3 +90,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 4 | admin e2e, API routes, uploads, scripts, static data, review of rounds 1-3 x BND/STATE/CONTRACT | 6 | 2 | 4 | 0 |
 | 5 | belirtiler, metadata, JSON-LD, motion, contact links, full crawl against `main` x CONTRACT/BND | 5 | 2 | 3 | 0 |
 | 6 | fixes found in the sister sites, checked here x all | 10 | 9 | 1 | 0 |
+| 7 | fresh review of the whole diff, admin panel under failure (two tabs, no session, backend down) x STATE/ERR/CONC | 6 | 4 | 2 | 0 |

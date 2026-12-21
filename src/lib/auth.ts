@@ -25,9 +25,20 @@ export const getAdminSession = cache(async (): Promise<DecodedIdToken | null> =>
   }
 });
 
-// Every admin page and server action calls this before reading or writing data.
+// Every admin page calls this before reading data.
 export async function requireAdmin(): Promise<DecodedIdToken> {
   const session = await getAdminSession();
   if (!session) redirect("/login");
   return session;
+}
+
+// Every admin server action calls this first and stops when it returns an error.
+// Redirecting to the login page instead would unmount the form and lose the text
+// typed into it, also when the session could only not be verified for a moment.
+export async function adminSessionError(): Promise<{ error: string } | null> {
+  if (await getAdminSession()) return null;
+  return {
+    error:
+      "Oturumunuz doğrulanamadı. Yeni bir sekmede giriş yapıp bu sayfadan tekrar deneyin.",
+  };
 }
