@@ -15,6 +15,7 @@ export function UnscheduleForm({ id }: { id: string }) {
     StateWithSuccess,
     FormData
   >(guardAction(async (previous, formData) => {
+    notify("");
     const result = await unscheduleArticleAction(previous, formData);
     notify(result.success ?? "");
     return result;

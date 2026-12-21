@@ -19,6 +19,7 @@ export function ApprovalActions({ id }: { id: string }) {
     StateWithSuccess,
     FormData
   >(guardAction(async (previous, formData) => {
+    notify("");
     const result = await approveArticleAction(previous, formData);
     notify(result.success ?? "");
     return result;
@@ -27,6 +28,7 @@ export function ApprovalActions({ id }: { id: string }) {
     StateWithSuccess,
     FormData
   >(guardAction(async (previous, formData) => {
+    notify("");
     const result = await rejectArticleAction(previous, formData);
     notify(result.success ?? "");
     return result;

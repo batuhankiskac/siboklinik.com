@@ -171,11 +171,15 @@ export default function AnalyticsConsent() {
       <p id={DESCRIPTION_ID}>
         Site deneyimini ve reklam dönüşümlerini ölçmek için isteğe bağlı analiz
         çerezleri kullanıyoruz. Ayrıntılar ve haklarınız için{" "}
-        {/* The dialog must not stay open over the policy page. */}
+        {/* The dialog must not stay open over the policy page, and a later choice
+            there must not move the focus back to the footer. */}
         <Link
           href="/gizlilik"
           prefetch={false}
-          onClick={() => setShowPreferences(false)}
+          onClick={() => {
+            returnFocusRef.current = null;
+            setShowPreferences(false);
+          }}
         >
           Gizlilik ve Çerez Politikası
         </Link>{" "}

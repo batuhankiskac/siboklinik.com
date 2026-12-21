@@ -378,6 +378,16 @@ test("BH-27: çerez panelindeki politika bağlantısı paneli kapatır", async (
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("BH-37: politika sayfasındaki çerez seçimi sayfayı aşağı kaydırmaz", async ({ page }) => {
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await page.getByRole("dialog").getByRole("link").click();
+  await expect(page).toHaveURL(/\/gizlilik$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await expect(page.getByRole("button", { name: "Çerez tercihleri" })).not.toBeFocused();
+});
+
 test("BH-35: liste sayfaları JavaScript olmadan da içeriği gösterir", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

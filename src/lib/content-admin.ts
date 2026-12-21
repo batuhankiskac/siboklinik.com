@@ -45,9 +45,11 @@ function currentImage(data: DocumentData) {
 
 // Removes an image a document no longer uses. A revised article can carry over
 // the image of the article it revises, so a file another document still shows
-// is kept. If that cannot be checked, an orphaned file is the safer outcome.
+// is kept; the document itself may still hold the address in its old `image`
+// field and does not count. If that cannot be checked, an orphaned file is the safer outcome.
 async function deleteUnusedImage(
   collectionRef: CollectionReference,
+  docId: string,
   image: ReturnType<typeof currentImage>,
 ): Promise<void> {
   if (image.imageUrl) {
@@ -56,9 +58,9 @@ async function deleteUnusedImage(
       for (const field of ["imageUrl", "image"]) {
         const sharing = await collectionRef
           .where(field, "==", image.imageUrl)
-          .limit(1)
+          .limit(2)
           .get();
-        if (!sharing.empty) return;
+        if (sharing.docs.some((other) => other.id !== docId)) return;
       }
     } catch (error) {
       console.error("Görselin kullanımı denetlenemedi, silinmedi:", error);
@@ -172,8 +174,8 @@ export async function saveContent(
       if (uploaded) await deleteImage(uploaded.imageUrl, uploaded.imagePath);
       throw error;
     }
-    if (uploaded && replaced) {
-      await deleteUnusedImage(collectionRef, replaced);
+    if (uploaded && docId && replaced) {
+      await deleteUnusedImage(collectionRef, docId, replaced);
     }
   } catch (error) {
     return errorState(error);
@@ -209,7 +211,7 @@ export async function deleteContent(
     // Belge silindikten sonra etiket hemen güncellenir; görsel silme hatası
     // belgenin silinmiş olduğu gerçeğini değiştirmez.
     updateTag(config.cacheTag);
-    if (previous) await deleteUnusedImage(collectionRef, previous);
+    if (previous) await deleteUnusedImage(collectionRef, docId, previous);
     return {};
   } catch (error) {
     return errorState(error);

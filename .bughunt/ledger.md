@@ -54,6 +54,11 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-33 | `src/lib/content-admin.ts` | STATE | low | the BH-05 check missed old documents that keep the address in `image` | fixed | `bughunt-r1` |
 | BH-34 | `src/app/admin/not-found.tsx` | STATE | low | since BH-12 a missing record in the panel showed the public 404 page with cookie consent and analytics | fixed | `bughunt-r7`, browser check |
 | BH-35 | `hizmetler`, `makaleler`, `videolar` list pages | STATE | medium | the lists were written into a hidden element, so without JavaScript (or while it had not run) visitors only saw "İçerik hazırlanıyor…" | fixed | `e2e/site.spec.ts` |
+| BH-36 | `src/lib/content-admin.ts` | STATE | medium | since BH-33, replacing the image of a document with the old `image` field never deleted the old file: the document counted as its own second user | fixed | `bughunt-r10` |
+| BH-37 | `src/components/AnalyticsConsent.tsx` | STATE | low | after BH-27, a cookie choice on the policy page jumped to the footer | fixed | `e2e/site.spec.ts` |
+| BH-38 | `src/lib/markdown-media.ts` | BND | low | since BH-22, HTML directly after a citation address became part of the link | fixed | `bughunt-r10` |
+| BH-39 | `src/lib/markdown-media.ts` | BND | low | BH-23 handled `*` but not `_` around an address | fixed | `bughunt-r10` |
+| BH-40 | `ApprovalActions.tsx`, `UnscheduleForm.tsx` | STATE | low | the success message of the previous article stayed next to a failed call | fixed | `bughunt-r10` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -98,3 +103,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 7 | fresh review of the whole diff, admin panel under failure (two tabs, no session, backend down) x STATE/ERR/CONC | 6 | 4 | 2 | 0 |
 | 8 | parsers and slugs with random input, cache timing around `publishAt` x BND/STATE | 2 | 0 | 2 | 0 |
 | 9 | public pages: axe, keyboard, 320 px, no JavaScript x CONTRACT/STATE | 3 | 1 | 2 | 0 |
+| 10 | fresh review of rounds 6-9, mutation run on 8 `src/lib` files (its two relevant gaps, long-title slugs and unknown service paths, are now pinned) x STATE/BND | 5 | 5 | 0 | 0 |
