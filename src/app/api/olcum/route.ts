@@ -5,6 +5,7 @@ import {
   validatePayload,
 } from "@/lib/contact-stats";
 import { recordContactEvent } from "@/lib/contact-stats-server";
+import { readLimited } from "@/lib/read-limited";
 import { SITE_URL } from "@/lib/site";
 
 // Anonim, tutarlı toplam sayaç: IP, User-Agent veya ziyaretçiye ait hiçbir
@@ -41,8 +42,8 @@ export async function POST(request: NextRequest) {
   try {
     if (!isSameOrigin(request)) return noContent();
     if (isBotUserAgent(request.headers.get("user-agent"))) return noContent();
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) return noContent();
+    const text = await readLimited(request, MAX_BODY_BYTES);
+    if (text === null) return noContent();
     const payload = validatePayload(JSON.parse(text));
     if (!payload) return noContent();
     await recordContactEvent(payload);

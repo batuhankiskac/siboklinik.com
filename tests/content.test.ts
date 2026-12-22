@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/content", () => ({
   getArticle: pageMocks.getArticle,
   getArticles: vi.fn(async () => []),
+  getServices: vi.fn(async () => []),
   resolveArticleParam: pageMocks.resolveArticleParam,
   articlePath: (a: { id: string; slug?: string | null }) =>
     `/makaleler/${a.slug || a.id}`,

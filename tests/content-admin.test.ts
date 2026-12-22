@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   }),
   set: vi.fn(),
   tx: { get: vi.fn(), update: vi.fn(), delete: vi.fn() },
-  requireAdmin: vi.fn(),
+  adminSessionError: vi.fn(),
   approveArticle: vi.fn(),
   rejectArticle: vi.fn(),
   unscheduleArticle: vi.fn(),
@@ -24,8 +24,7 @@ vi.mock("next/cache", () => ({ updateTag: mocks.updateTag }));
 vi.mock("@/lib/firebase-admin", () => ({ getAdminDb: mocks.getAdminDb }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", () => ({
-  requireAdmin: mocks.requireAdmin,
-  getAdminSession: vi.fn(),
+  adminSessionError: mocks.adminSessionError,
 }));
 vi.mock("@/lib/article-approval", () => ({
   approveArticle: mocks.approveArticle,
@@ -52,8 +51,15 @@ import { FormError } from "@/lib/validation";
 const docRef = { id: "doc-1" };
 // doc(id) mevcut belge referansını, doc() ise yeni belge için set() içeren nesneyi döner.
 const docFn = (id?: string) => (id ? docRef : { set: mocks.set });
+// No other document shares the replaced/deleted image.
+const where = vi.fn(() => ({
+  limit: () => ({ get: async () => ({ empty: true, docs: [] }) }),
+}));
 const db = {
-  collection: vi.fn((): { doc: typeof docFn } => ({ doc: docFn })),
+  collection: vi.fn((): { doc: typeof docFn; where: typeof where } => ({
+    doc: docFn,
+    where,
+  })),
   runTransaction: vi.fn(async (work: (tx: typeof mocks.tx) => unknown) =>
     work(mocks.tx),
   ),
@@ -82,7 +88,7 @@ beforeEach(() => {
   mocks.getAdminDb.mockReturnValue(db);
   mocks.set.mockReset();
   mocks.tx.get.mockResolvedValue({ exists: true, data: () => ({}) });
-  mocks.requireAdmin.mockResolvedValue({ uid: "admin" });
+  mocks.adminSessionError.mockResolvedValue(null);
   mocks.approveArticle.mockResolvedValue({ publishAt: "2026-03-11T07:00:00.000Z" });
   mocks.rejectArticle.mockResolvedValue(undefined);
   mocks.unscheduleArticle.mockResolvedValue(undefined);
@@ -402,21 +408,22 @@ describe("onay sunucu eylemleri (AC12)", () => {
   ] as const;
 
   describe.each(actions)("%s", (_name, action, lib) => {
-    it("önce requireAdmin çağrılır; yetkisiz ise hiçbir şey yapılmaz", async () => {
-      mocks.requireAdmin.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
+    it("önce adminSessionError çağrılır; yetkisiz ise hiçbir şey yapılmaz", async () => {
+      const denied = { error: "Oturum yok" };
+      mocks.adminSessionError.mockResolvedValue(denied);
 
-      await Promise.resolve(action({}, idForm("doc-1"))).catch(() => undefined);
+      await expect(action({}, idForm("doc-1"))).resolves.toEqual(denied);
 
-      expect(mocks.requireAdmin).toHaveBeenCalled();
+      expect(mocks.adminSessionError).toHaveBeenCalled();
       expect(lib).not.toHaveBeenCalled();
       expect(mocks.getAdminDb).not.toHaveBeenCalled();
       expect(mocks.updateTag).not.toHaveBeenCalled();
     });
 
-    it("requireAdmin, kütüphane fonksiyonundan önce çağrılır", async () => {
+    it("adminSessionError, kütüphane fonksiyonundan önce çağrılır", async () => {
       await action({}, idForm("doc-1"));
 
-      expect(mocks.requireAdmin.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(mocks.adminSessionError.mock.invocationCallOrder[0]).toBeLessThan(
         lib.mock.invocationCallOrder[0],
       );
     });
@@ -477,14 +484,14 @@ describe("onay sunucu eylemleri (AC12)", () => {
   it("rejectArticleAction 'note' alanını kütüphaneye iletir", async () => {
     await rejectArticleAction({}, idForm("doc-1", { note: "Kaynakça eksik" }));
 
-    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.stringContaining("Kaynakça eksik"));
+    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.stringContaining("Kaynakça eksik"), undefined);
   });
 
   it("rejectArticleAction not olmadan da çalışır", async () => {
     const result = await rejectArticleAction({}, idForm("doc-1"));
 
     expect(result.error).toBeUndefined();
-    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.any(String));
+    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.any(String), undefined);
   });
 });
 

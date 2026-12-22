@@ -23,6 +23,9 @@ export default function ContactClickTracker() {
           : null;
       const method = link ? contactMethod(link.getAttribute("href")) : null;
       if (!method) return;
+      // Other buttons arrive as auxclick; only the middle one opens a link, and
+      // not a phone number.
+      if (event.type === "auxclick" && (event.button !== 1 || method === "phone")) return;
 
       const now = Date.now();
       if (method === lastMethod && now - lastTime < DEDUPE_MS) return;
@@ -38,8 +41,11 @@ export default function ContactClickTracker() {
       if (event.isTrusted) sendContactEvent(method);
     };
     document.addEventListener("click", handleClick, { capture: true });
-    return () =>
+    document.addEventListener("auxclick", handleClick, { capture: true });
+    return () => {
       document.removeEventListener("click", handleClick, { capture: true });
+      document.removeEventListener("auxclick", handleClick, { capture: true });
+    };
   }, []);
 
   return null;

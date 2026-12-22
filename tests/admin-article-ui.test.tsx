@@ -65,6 +65,9 @@ vi.mock("@/lib/content-admin-read", () => ({
   listPendingArticles: mocks.listPendingArticles,
   listScheduledArticles: mocks.listScheduledArticles,
   countPending: mocks.countPending,
+  listStoredServices: vi.fn(async () => []),
+  getServiceForAdmin: vi.fn(async () => null),
+  listStoredVideos: vi.fn(async () => []),
 }));
 vi.mock("@/lib/content", () => ({
   getArticle: mocks.getArticle,
@@ -240,8 +243,8 @@ describe("AC14 /admin/makaleler/onay", () => {
     expect(out).toContain("Onayla");
     expect(out).toContain("Reddet");
     expect(out).not.toContain("<textarea");
-    // Not disabled before any submission.
-    expect(out).not.toMatch(/<button[^>]*disabled/);
+    // Not disabled before any submission; submit buttons wait for the page (BH-61).
+    expect(out).not.toMatch(/<button type="button"[^>]*disabled/);
   });
 
   it("action buttons are at least 44px tall and stack on narrow screens (CSS)", () => {

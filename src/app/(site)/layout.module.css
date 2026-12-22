@@ -22,3 +22,9 @@
   outline: 3px solid var(--color-secondary);
   outline-offset: 2px;
 }
+
+@media print {
+  .skipLink {
+    display: none;
+  }
+}

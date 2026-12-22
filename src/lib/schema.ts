@@ -1,5 +1,7 @@
 import bioData from "@/data/bio.json";
 import contactData from "@/data/contact.json";
+import { cleanCitation } from "@/lib/markdown-media";
+import { istanbulDayKey } from "@/lib/publish-schedule";
 import { SITE_URL } from "@/lib/site";
 
 // Site genelindeki MedicalClinic düğümünün sabit kimliği (layout.tsx); makale
@@ -65,6 +67,9 @@ export function articleSchema({
   const url = `${SITE_URL}${path}`;
   const modified = updatedAt ?? createdAt;
   const published = publishedAt ?? createdAt;
+  // Search engines reject a modification date before the publication date.
+  const dateModified =
+    modified && published && published > modified ? published : modified;
 
   return {
     "@context": "https://schema.org",
@@ -77,7 +82,7 @@ export function articleSchema({
         description,
         inLanguage: "tr-TR",
         reviewedBy: PHYSICIAN,
-        ...(modified ? { lastReviewed: modified.slice(0, 10) } : {}),
+        ...(modified ? { lastReviewed: istanbulDayKey(new Date(modified)) } : {}),
         ...(imageUrl ? { primaryImageOfPage: imageUrl } : {}),
         breadcrumb: breadcrumb([
           { name: "Ana Sayfa", path: "" },
@@ -95,8 +100,8 @@ export function articleSchema({
         inLanguage: "tr-TR",
         ...(imageUrl ? { image: imageUrl } : {}),
         ...(published ? { datePublished: published } : {}),
-        ...(modified ? { dateModified: modified } : {}),
-        ...(citations.length > 0 ? { citation: citations } : {}),
+        ...(dateModified ? { dateModified } : {}),
+        ...(citations.length > 0 ? { citation: citations.map(cleanCitation) } : {}),
       },
     ],
   };
@@ -138,7 +143,7 @@ export function serviceSchema({
         inLanguage: "tr-TR",
         publisher: { "@id": CLINIC_ID },
         reviewedBy: PHYSICIAN,
-        ...(modified ? { lastReviewed: modified.slice(0, 10) } : {}),
+        ...(modified ? { lastReviewed: istanbulDayKey(new Date(modified)) } : {}),
         ...(imageUrl ? { primaryImageOfPage: imageUrl } : {}),
         breadcrumb: breadcrumb([
           { name: "Ana Sayfa", path: "" },

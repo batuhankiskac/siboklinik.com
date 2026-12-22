@@ -11,6 +11,7 @@ import {
 import ContactClickTracker from "@/components/ContactClickTracker";
 import { gtag, loadGtm } from "@/lib/analytics";
 import {
+  CONSENT_DEFAULT_SCRIPT,
   CONSENT_STORAGE_KEY,
   consentPayload,
   OPEN_CONSENT_EVENT,
@@ -51,11 +52,23 @@ function writeConsent(value: Exclude<ConsentState, null>) {
 }
 
 function subscribe(listener: () => void) {
+  // Başka sekmede verilen tercih bu sekmedeki GTM'e de iletilir. Consent update,
+  // listener'dan önce yazılmalıdır: listener bileşeni hemen yeniden çizer ve
+  // kabul edilmiş tercih gtm.js'i yükler.
+  const handleStorage = (event: StorageEvent) => {
+    if (
+      event.key === CONSENT_STORAGE_KEY &&
+      (event.newValue === "accepted" || event.newValue === "rejected")
+    ) {
+      updateConsent(event.newValue);
+    }
+    listener();
+  };
   listeners.add(listener);
-  window.addEventListener("storage", listener);
+  window.addEventListener("storage", handleStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", listener);
+    window.removeEventListener("storage", handleStorage);
   };
 }
 
@@ -71,13 +84,7 @@ export default function AnalyticsConsent() {
   const panelRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
-  // Paneli kapatır ve odağı paneli açan öğeye geri verir.
-  const closePanel = useCallback(() => {
-    setShowPreferences(false);
-    const target = returnFocusRef.current;
-    returnFocusRef.current = null;
-    if (target?.isConnected) target.focus();
-  }, []);
+  const closePanel = useCallback(() => setShowPreferences(false), []);
 
   useEffect(() => {
     const open = () => {
@@ -91,11 +98,37 @@ export default function AnalyticsConsent() {
     return () => window.removeEventListener(OPEN_CONSENT_EVENT, open);
   }, []);
 
-  // Panel açılınca odak içindeki ilk düğmeye (Kapat) taşınır.
+  // Going back leaves the page the dialog was opened on.
   useEffect(() => {
-    if (showPreferences) {
-      panelRef.current?.querySelector<HTMLElement>("button")?.focus();
-    }
+    const close = () => {
+      returnFocusRef.current = null;
+      setShowPreferences(false);
+    };
+    window.addEventListener("popstate", close);
+    return () => window.removeEventListener("popstate", close);
+  }, []);
+
+  // Panel açılınca odak içindeki ilk düğmeye (Kapat) taşınır ve sayfanın geri
+  // kalanı etkisizleşir; kapanınca odak paneli açan öğeye döner.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!showPreferences || !panel) return;
+    const inertSiblings = Array.from(panel.parentElement?.children ?? []).filter(
+      (sibling): sibling is HTMLElement =>
+        sibling !== panel && sibling instanceof HTMLElement && !sibling.inert,
+    );
+    inertSiblings.forEach((sibling) => {
+      sibling.inert = true;
+    });
+    panel.querySelector<HTMLElement>("button")?.focus();
+    return () => {
+      inertSiblings.forEach((sibling) => {
+        sibling.inert = false;
+      });
+      const target = returnFocusRef.current;
+      returnFocusRef.current = null;
+      if (target?.isConnected) target.focus();
+    };
   }, [showPreferences]);
 
   // Modal panelde Escape ile kapanır ve Tab odağı panel içinde döngüye girer.
@@ -130,24 +163,20 @@ export default function AnalyticsConsent() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showPreferences, closePanel]);
 
+  // The layout's inline script does not run when React creates the layout in the
+  // browser (404 of a detail page). It defines window.gtag; without it the same
+  // script is added here, before GTM can load.
+  useEffect(() => {
+    if ("gtag" in window) return;
+    const script = document.createElement("script");
+    script.textContent = CONSENT_DEFAULT_SCRIPT;
+    document.head.appendChild(script);
+  }, []);
+
   // Kabul edilmiş tercih (bu sayfada veya başka sekmede) GTM'i yükler.
   useEffect(() => {
     if (consent === "accepted") loadGtm();
   }, [consent]);
-
-  // Başka sekmede verilen tercih bu sekmedeki GTM'e de iletilir.
-  useEffect(() => {
-    const handleStorage = (event: StorageEvent) => {
-      if (
-        event.key === CONSENT_STORAGE_KEY &&
-        (event.newValue === "accepted" || event.newValue === "rejected")
-      ) {
-        updateConsent(event.newValue);
-      }
-    };
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
 
   const choose = (value: Exclude<ConsentState, null>) => {
     updateConsent(value);
@@ -173,7 +202,16 @@ export default function AnalyticsConsent() {
       <p id={DESCRIPTION_ID}>
         Site deneyimini ve reklam dönüşümlerini ölçmek için isteğe bağlı analiz
         çerezleri kullanıyoruz. Ayrıntılar ve haklarınız için{" "}
-        <Link href="/gizlilik" prefetch={false}>
+        {/* The dialog must not stay open over the policy page, and a later choice
+            there must not move the focus back to the footer. */}
+        <Link
+          href="/gizlilik"
+          prefetch={false}
+          onClick={() => {
+            returnFocusRef.current = null;
+            setShowPreferences(false);
+          }}
+        >
           Gizlilik ve Çerez Politikası
         </Link>{" "}
         sayfasını inceleyebilirsiniz.

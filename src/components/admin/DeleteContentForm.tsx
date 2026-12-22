@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { FormState } from "@/app/admin/actions";
+import { guardAction } from "@/lib/guard-action";
 import SubmitButton from "./SubmitButton";
 import styles from "./AdminContentList.module.css";
 
@@ -16,7 +17,7 @@ export default function DeleteContentForm({
   deleteAction,
 }: DeleteContentFormProps) {
   const [state, formAction] = useActionState<FormState, FormData>(
-    async () => deleteAction(id),
+    guardAction(async () => deleteAction(id)),
     {},
   );
 

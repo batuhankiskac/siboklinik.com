@@ -138,3 +138,9 @@
     font-size: 0.875rem;
   }
 }
+
+@media print {
+  .banner {
+    display: none;
+  }
+}

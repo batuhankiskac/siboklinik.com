@@ -19,8 +19,10 @@ function currentYear() {
   }).format(new Date());
 }
 
-// site.json'daki sabit "© 2024" yılı güncel yılla değiştirilir.
-const copyrightText = footer.text.replace(/^©\s*\d{4}/, `© ${currentYear()}`);
+// site.json'daki sabit "© 2024" yılı güncel yılla değiştirilir. Her çizimde
+// hesaplanır; sunucu yıl değişiminde yeniden başlamayabilir.
+const copyrightText = () =>
+  footer.text.replace(/^©\s*\d{4}/, `© ${currentYear()}`);
 
 const isExternal = (href: string) => /^https?:\/\//i.test(href);
 const internalLinks = footer.links.filter((link) => !isExternal(link.href));
@@ -113,7 +115,7 @@ export default function Footer() {
         </div>
 
         <div className={styles.bottom}>
-          <p className={styles.copyright}>{copyrightText}</p>
+          <p className={styles.copyright}>{copyrightText()}</p>
           <a href="#main-content" className={styles.toTop}>
             Yukarı dön
             <span className={styles.toTopIcon}>

@@ -10,7 +10,7 @@ type PublicContentListProps<T extends { id: string }> = {
 };
 
 // Liste sayfalarının ortak kalıbı: veriyi yükler, kartları ızgarada gösterir,
-// boşsa boş durum metnini yazar. Suspense sınırı çağıran sayfada kalır.
+// boşsa boş durum metnini yazar.
 // Her öğe, reveal gecikmesi için (index % 3) ile sarılır.
 export default async function PublicContentList<T extends { id: string }>({
   load,

@@ -10,6 +10,8 @@
 
 .list {
   display: grid;
+  /* Wide tables and code lines scroll inside the card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 

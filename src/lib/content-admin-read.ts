@@ -1,16 +1,19 @@
 import "server-only";
 
-import { assertDocumentId, FormError } from "./validation";
+import { assertDocumentId, FormError, isValidDocumentId } from "./validation";
 import { getAdminDb } from "./firebase-admin";
 import {
   newestFirst,
   toArticle,
   toArticleSummary,
+  toService,
+  toVideo,
 } from "./normalize";
-import type { Article, ArticleSummary } from "@/types/content";
+import type { Article, ArticleSummary, Service, Video } from "@/types/content";
 
 // Uncached, unfiltered reads for the admin panel: pending/rejected/scheduled
-// articles must be visible here regardless of public visibility rules.
+// articles must be visible here regardless of public visibility rules, and an
+// edit form filled from a stale cache entry would overwrite newer content.
 const TIMEOUT_MS = 8000;
 
 const SUMMARY_FIELDS = [
@@ -25,11 +28,13 @@ const SUMMARY_FIELDS = [
   "reviewNote",
 ];
 
-function articles() {
+function collection(name: "articles" | "services" | "videos") {
   const db = getAdminDb();
   if (!db) throw new FormError("Firebase Admin veritabanı yapılandırması eksik.");
-  return db.collection("articles");
+  return db.collection(name);
 }
+
+const articles = () => collection("articles");
 
 function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -94,4 +99,29 @@ export async function countPending(): Promise<number> {
     "articles pending count",
   );
   return snap.data().count;
+}
+
+// Only stored documents: the static fallback list cannot be edited.
+export async function listStoredServices(): Promise<Service[]> {
+  const snap = await withTimeout(collection("services").get(), "services");
+  return newestFirst(snap.docs.map((d) => toService(d.id, d.data())));
+}
+
+export async function getServiceForAdmin(id: string): Promise<Service | null> {
+  if (!isValidDocumentId(id)) return null;
+  const doc = await withTimeout(
+    collection("services").doc(id).get(),
+    `services/${id}`,
+  );
+  const data = doc.data();
+  return data ? toService(doc.id, data) : null;
+}
+
+export async function listStoredVideos(): Promise<Video[]> {
+  const snap = await withTimeout(collection("videos").get(), "videos");
+  return newestFirst(
+    snap.docs
+      .map((d) => toVideo(d.id, d.data()))
+      .filter((video): video is Video => video !== null),
+  );
 }

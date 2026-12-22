@@ -6,6 +6,7 @@ import {
   allowedImageSrc,
   citationParts,
   cleanCitation,
+  contentUrlTransform,
   EXTERNAL_LINK,
 } from "@/lib/markdown-media";
 import type { Article } from "@/types/content";
@@ -37,6 +38,7 @@ export function ArticlePreview({ article }: { article: Article }) {
       <div className={styles.prose}>
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
+          urlTransform={contentUrlTransform}
           components={{
             h1: ({ node, ...props }) => {
               void node;

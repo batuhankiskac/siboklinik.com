@@ -6,6 +6,7 @@ import {
   type CountRow,
 } from "@/lib/contact-stats";
 import { campaignLabel } from "@/lib/ads-campaigns";
+import { requireAdmin } from "@/lib/auth";
 import listStyles from "@/components/admin/AdminContentList.module.css";
 import styles from "./olcum.module.css";
 
@@ -67,6 +68,7 @@ const HEAD = (
 );
 
 export default async function MeasurementPage() {
+  await requireAdmin();
   let summary: ContactSummary | null = null;
   try {
     summary = await readContactSummary(30);
@@ -75,7 +77,7 @@ export default async function MeasurementPage() {
   }
 
   return (
-    <section className={listStyles.container}>
+    <section className={`${listStyles.container} ${styles.page}`}>
       <div className={listStyles.header}>
         <h1 className={listStyles.title}>Ölçüm</h1>
       </div>

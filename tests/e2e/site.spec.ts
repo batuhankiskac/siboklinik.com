@@ -189,7 +189,7 @@ test("sabit belirti ve hizmet sayfaları açılır, bilinmeyen kimlik 404 döner
 
   const missingSymptom = await page.goto("/belirtiler/olmayan-belirti");
   expect(missingSymptom?.status()).toBe(404);
-  await expect(page.getByText("Belirti bulunamadı.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sayfa bulunamadı" })).toBeVisible();
 
   for (const path of ["/hizmetler/olmayan-hizmet", "/makaleler/olmayan-makale"]) {
     const response = await request.get(path);
@@ -342,4 +342,263 @@ test("admin login, makale CRUD ve logout akışı", async ({ page }, testInfo) =
 
   await page.getByRole("button", { name: "Çıkış Yap" }).click();
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test("BH-12: kök 404 sayfasında çerez tercihleri açılır", async ({ page }) => {
+  await page.goto("/boyle-bir-sayfa-yok");
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await expect(page.getByRole("dialog", { name: "Çerez tercihleri" })).toBeVisible();
+});
+
+test("BH-13: başka sekmede verilen izin GTM'den önce iletilir", async ({ page, context }) => {
+  await context.route(/googletagmanager\.com/, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Kabul Et" })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/belirtiler");
+  await other.getByRole("button", { name: "Kabul Et" }).click();
+
+  const order = () =>
+    page.evaluate(() =>
+      (window.dataLayer ?? []).flatMap((entry) => {
+        const item = entry as { event?: string } & ArrayLike<unknown>;
+        if (item.event === "gtm.js") return ["gtm"];
+        return item[0] === "consent" && item[1] === "update" ? ["update"] : [];
+      }),
+    );
+  await expect.poll(order).toEqual(["update", "gtm"]);
+});
+
+test("BH-27: çerez panelindeki politika bağlantısı paneli kapatır", async ({ page }) => {
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await page.getByRole("dialog").getByRole("link").click();
+  await expect(page).toHaveURL(/\/gizlilik$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("BH-37: politika sayfasındaki çerez seçimi sayfayı aşağı kaydırmaz", async ({ page }) => {
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await page.getByRole("dialog").getByRole("link").click();
+  await expect(page).toHaveURL(/\/gizlilik$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await expect(page.getByRole("button", { name: "Çerez tercihleri" })).not.toBeFocused();
+});
+
+test("BH-35: liste sayfaları JavaScript olmadan da içeriği gösterir", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/hizmetler");
+  await expect(page.locator('main a[href^="/hizmetler/"]').first()).toBeVisible();
+  for (const path of ["/hizmetler", "/makaleler", "/videolar"]) {
+    await page.goto(path);
+    await expect(page.getByText("İçerik hazırlanıyor")).toHaveCount(0);
+  }
+  await context.close();
+});
+
+test("BH-41: yazdırılan sayfada kaydırılmamış bölümler de görünür", async ({ page }) => {
+  await page.goto("/");
+  const hidden = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll("[data-reveal]")].filter(
+          (element) => getComputedStyle(element).opacity === "0",
+        ).length,
+    );
+  await expect.poll(hidden).toBeGreaterThan(0);
+  await page.pdf();
+  expect(await hidden()).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  const fixed = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll("body *")].filter((element) => {
+          const { position, display, visibility } = getComputedStyle(element);
+          return position === "fixed" && display !== "none" && visibility !== "hidden";
+        }).length,
+    );
+  expect(await fixed()).toBeGreaterThan(0);
+  await page.emulateMedia({ media: "print" });
+  await expect.poll(fixed).toBe(0);
+});
+
+test("BH-42: menü düğmesi yüksek karşıtlık modunda görünür", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  const [bar, background] = await page
+    .getByRole("button", { name: "Menü" })
+    .locator("span")
+    .first()
+    .evaluate((element) => [
+      getComputedStyle(element).backgroundColor,
+      getComputedStyle(document.body).backgroundColor,
+    ]);
+  expect(bar).not.toBe(background);
+});
+
+test("BH-43: dar ekranda tablo sözcükleri bölmek yerine kayar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/hizmetler/sibo-nefes-testi");
+  const [table, wrapper] = await page
+    .locator('main [class*="_content"] p')
+    .first()
+    .evaluate((paragraph) => {
+      const element = document.createElement("div");
+      element.style.overflowX = "auto";
+      const cells = ["Hazırlık", "Hidrojen", "Yalancı", "Değerlendirme", "Karşılaştırma"];
+      element.innerHTML = `<table><tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr></table>`;
+      paragraph.after(element);
+      return [element.scrollWidth, element.clientWidth];
+    });
+  expect(table).toBeGreaterThan(wrapper);
+});
+
+test("BH-44: mobil menü tarayıcının geri düğmesiyle kapanır", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  const menu = page.getByRole("button", { name: "Menü" });
+  await menu.click();
+  await page.getByRole("navigation", { name: "Ana menü" }).getByText("SIBO Nedir?").click();
+  await expect(page).toHaveURL(/#/);
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.goBack();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+});
+
+test("BH-45: ekrandan çok uzun bir bölüm de kaydırınca görünür", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto("/gizlilik");
+  await page.locator("main").evaluate((main) => {
+    const section = document.createElement("section");
+    section.id = "uzun";
+    section.dataset.reveal = "";
+    section.style.height = "9000px";
+    main.append(section);
+  });
+  const section = page.locator("#uzun");
+  await expect(section).toHaveCSS("opacity", "0");
+  await section.evaluate((element) =>
+    window.scrollTo({ top: element.getBoundingClientRect().top + scrollY, behavior: "instant" }),
+  );
+  await expect(section).toHaveCSS("opacity", "1");
+});
+
+test("BH-53: bulunamayan makale sayfasında da consent varsayılanı GTM'den önce yazılır", async ({
+  page,
+  context,
+}) => {
+  await context.route(/googletagmanager\.com/, (route) => route.abort());
+  await page.addInitScript(() => localStorage.setItem("analytics-consent", "accepted"));
+  await page.goto("/makaleler/boyle-bir-makale-yok");
+  const order = () =>
+    page.evaluate(() =>
+      (window.dataLayer ?? []).flatMap((entry) => {
+        const item = entry as { event?: string } & ArrayLike<unknown>;
+        if (item.event === "gtm.js") return ["gtm"];
+        return item[0] === "consent" ? [item[1]] : [];
+      }),
+    );
+  await expect.poll(order).toEqual(["default", "update", "gtm"]);
+});
+
+test("BH-54: WhatsApp bağlantısına orta tuşla tıklama da sayılır", async ({ page, context }) => {
+  await context.route(/wa\.me|whatsapp\.com/, (route) => route.abort());
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  const clicks = () =>
+    page.evaluate(
+      () =>
+        (window.dataLayer ?? []).filter(
+          (entry) => (entry as { event?: string }).event === "contact_click",
+        ).length,
+    );
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("link", { name: "Telefonla ara" }).click({ button: "middle" });
+  expect(await clicks()).toBe(0);
+  await footer.getByRole("link", { name: /WhatsApp/ }).click({ button: "middle" });
+  await expect.poll(clicks).toBe(1);
+});
+
+test("BH-57: çerez paneli tarayıcının geri düğmesiyle kapanır", async ({ page }) => {
+  await page.goto("/hizmetler");
+  await page.getByRole("contentinfo").getByRole("link", { name: "İletişim" }).click();
+  await expect(page).toHaveURL(/\/iletisim$/);
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/hizmetler$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await expect(page.getByRole("button", { name: "Çerez tercihleri" })).not.toBeFocused();
+});
+
+test("BH-62: çerez paneli açıkken arkadaki menü açılamaz", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  const menu = page.locator('button[aria-label="Menü"]');
+  const box = (await menu.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("dialog").getByRole("button", { name: "Kapat" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Çerez tercihleri" })).toBeFocused();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+});
+
+test("BH-63: adres zaten o bölümdeyken bölüm bağlantısı yeniden kaydırır", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  const top = () =>
+    page.locator("#nedir").evaluate((element) => Math.abs(element.getBoundingClientRect().top));
+  const open = async () => {
+    await page.getByRole("button", { name: "Menü" }).click();
+    await page.getByRole("navigation", { name: "Ana menü" }).getByText("SIBO Nedir?").click();
+  };
+  await open();
+  await expect(page).toHaveURL(/#nedir$/);
+  await expect.poll(top).toBeLessThan(200);
+  await page.evaluate(() => window.scrollTo({ top: 3000, behavior: "instant" }));
+  await expect.poll(top).toBeGreaterThan(1000);
+  await open();
+  await expect.poll(top).toBeLessThan(200);
+});
+
+test("BH-64: büyütülmüş yazıda düğmeler ekrandan taşmaz", async ({ playwright, baseURL }) => {
+  const browser = await playwright.chromium.launch({
+    args: ["--blink-settings=defaultFontSize=32"],
+  });
+  const page = await browser.newPage({ baseURL, viewport: { width: 360, height: 740 } });
+  for (const path of ["/", "/iletisim", "/belirtiler/siskinlik"]) {
+    await page.goto(path);
+    const right = await page.evaluate(() =>
+      Math.max(
+        ...[...document.querySelectorAll("main a, footer a")].map(
+          (element) => element.getBoundingClientRect().right,
+        ),
+      ),
+    );
+    expect(right, path).toBeLessThanOrEqual(360);
+  }
+  await browser.close();
+});
+
+test("BH-66: bilinmeyen belirti adresleri önbelleğe alınmaz", async ({ request }) => {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await request.get("/belirtiler/boyle-bir-belirti-yok");
+    expect(response.status()).toBe(404);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
 });

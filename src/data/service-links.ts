@@ -27,8 +27,16 @@ function fold(topic: Topic): string {
     .replace(/[^a-z0-9]+/g, " ");
 }
 
-export function serviceLinkFor(topic: Topic): ServiceLink {
+// `available` holds the live service paths: services are managed in the admin
+// panel, so a page named in RULES can be deleted. null means no page to link to.
+export function serviceLinkFor(
+  topic: Topic,
+  available: ReadonlySet<string>,
+): ServiceLink | null {
   const text = fold(topic);
-  const rule = RULES.find((candidate) => candidate.pattern.test(text));
-  return rule ? { href: rule.href, title: rule.title } : FALLBACK;
+  const rule = RULES.find(
+    ({ pattern, href }) => available.has(href) && pattern.test(text),
+  );
+  if (rule) return { href: rule.href, title: rule.title };
+  return available.has(FALLBACK.href) ? FALLBACK : null;
 }

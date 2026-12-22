@@ -122,20 +122,23 @@ export function istanbulDate(date: Date): string {
   }).format(date);
 }
 
-// set(..., { merge: true }) ile yazılacak artırım nesnesi.
+// set(..., { merge: true }) ile yazılacak artırım nesnesi. Sayfa yolu ve kampanya
+// kimliği alan adı olur; çağıran yalnız bilinenleri dahil eder (includePage,
+// includeCampaign), diğerleri toplamlarda sayılır.
 export function buildIncrementData<T>(
   payload: ContactEventPayload,
   date: string,
   inc: T,
+  { includePage = true, includeCampaign = true } = {},
 ): Record<string, unknown> {
   const data: Record<string, unknown> = {
     date,
     totals: { [`${payload.source}.${payload.event}`]: inc },
   };
-  if (payload.campaign) {
+  if (payload.campaign && includeCampaign) {
     data.campaigns = { [payload.campaign]: { [payload.event]: inc } };
   }
-  if (payload.event !== "landing") {
+  if (includePage && payload.event !== "landing") {
     data.pages = { [encodePathKey(payload.path)]: { [payload.event]: inc } };
   }
   return data;

@@ -18,6 +18,11 @@
   gap: 1.5rem;
 }
 
+/* Only blocks its fields while loading; the layout stays that of the form. */
+.fields {
+  display: contents;
+}
+
 .group {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,5 @@
-import { Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import ExternalLink from "@/components/ExternalLink";
-import LoadingState from "@/components/LoadingState";
 import PublicContentList from "@/components/PublicContentList";
 import VideoCard from "@/components/VideoCard";
 import { getVideos } from "@/lib/content";
@@ -26,21 +25,19 @@ export default function VideosPage() {
         </h1>
       </header>
       <div className={styles.body}>
-        <Suspense fallback={<LoadingState />}>
-          <PublicContentList
-            load={getVideos}
-            emptyText={
-              <>
-                Videolarımız çok yakında burada olacak. O zamana kadar{" "}
-                <ExternalLink href={contactData.social.youtube}>
-                  YouTube kanalımıza
-                </ExternalLink>{" "}
-                göz atabilirsiniz.
-              </>
-            }
-            renderItem={(video) => <VideoCard video={video} />}
-          />
-        </Suspense>
+        <PublicContentList
+          load={getVideos}
+          emptyText={
+            <>
+              Videolarımız çok yakında burada olacak. O zamana kadar{" "}
+              <ExternalLink href={contactData.social.youtube}>
+                YouTube kanalımıza
+              </ExternalLink>{" "}
+              göz atabilirsiniz.
+            </>
+          }
+          renderItem={(video) => <VideoCard video={video} />}
+        />
       </div>
     </main>
   );

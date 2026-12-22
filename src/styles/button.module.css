@@ -26,6 +26,14 @@
     box-shadow var(--dur-base) var(--ease-out);
 }
 
+/* Only reached with enlarged text: em is the visitor's own font size here. */
+@media (max-width: 19.9em) {
+  .button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
 .button:active {
   transform: scale(0.98);
 }

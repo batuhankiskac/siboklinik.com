@@ -1,7 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { adminSessionError } from "@/lib/auth";
 import {
   approveArticle,
   rejectArticle,
@@ -23,42 +23,50 @@ import {
 export type { FormState };
 
 export async function createService(_state: FormState, formData: FormData) {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return saveContent(serviceCollection, null, formData);
 }
 
 export async function updateService(id: string, _state: FormState, formData: FormData) {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return saveContent(serviceCollection, id, formData);
 }
 
 export async function deleteService(id: string): Promise<FormState> {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return deleteContent(serviceCollection, id);
 }
 
 export async function createArticle(_state: FormState, formData: FormData) {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return saveContent(articleCollection, null, formData);
 }
 
 export async function updateArticle(id: string, _state: FormState, formData: FormData) {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return saveContent(articleCollection, id, formData);
 }
 
 export async function deleteArticle(id: string): Promise<FormState> {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return deleteContent(articleCollection, id);
 }
 
 export async function createVideo(_state: FormState, formData: FormData) {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return saveContent(videoCollection, null, formData);
 }
 
 export async function deleteVideo(id: string): Promise<FormState> {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   return deleteContent(videoCollection, id);
 }
 
@@ -70,6 +78,11 @@ function approvalError(error: unknown): ApprovalState {
   return { error: "İşlem tamamlanamadı. Lütfen tekrar deneyin." };
 }
 
+function formVersion(formData: FormData): string | undefined {
+  const version = formData.get("version");
+  return typeof version === "string" ? version : undefined;
+}
+
 function formId(formData: FormData): string {
   return assertDocumentId(formData.get("id"));
 }
@@ -78,9 +91,14 @@ export async function approveArticleAction(
   _state: ApprovalState,
   formData: FormData,
 ): Promise<ApprovalState> {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   try {
-    const { publishAt } = await approveArticle(formId(formData));
+    const { publishAt } = await approveArticle(
+      formId(formData),
+      new Date(),
+      formVersion(formData),
+    );
     updateTag("articles");
     return {
       success: `Makale onaylandı, yayın tarihi: ${formatDateTime(publishAt)}`,
@@ -94,10 +112,15 @@ export async function rejectArticleAction(
   _state: ApprovalState,
   formData: FormData,
 ): Promise<ApprovalState> {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   try {
     const note = formData.get("note");
-    await rejectArticle(formId(formData), typeof note === "string" ? note : "");
+    await rejectArticle(
+      formId(formData),
+      typeof note === "string" ? note : "",
+      formVersion(formData),
+    );
     updateTag("articles");
     return { success: "Makale reddedildi." };
   } catch (error) {
@@ -109,7 +132,8 @@ export async function unscheduleArticleAction(
   _state: ApprovalState,
   formData: FormData,
 ): Promise<ApprovalState> {
-  await requireAdmin();
+  const denied = await adminSessionError();
+  if (denied) return denied;
   try {
     await unscheduleArticle(formId(formData));
     updateTag("articles");

@@ -1,35 +1,59 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import {
   approveArticleAction,
   rejectArticleAction,
   type FormState,
 } from "@/app/admin/actions";
+import { guardAction } from "@/lib/guard-action";
+import { useApprovalNotice } from "./ApprovalNotice";
 import SubmitButton from "./SubmitButton";
 import styles from "./ApprovalActions.module.css";
 
 type StateWithSuccess = FormState & { success?: string };
 
-export function ApprovalActions({ id }: { id: string }) {
+export function ApprovalActions({ id, version }: { id: string; version: string }) {
+  const notify = useApprovalNotice();
+  const [lastAction, setLastAction] = useState<"approve" | "reject">("approve");
   const [approveState, approveForm, approving] = useActionState<
     StateWithSuccess,
     FormData
-  >(approveArticleAction, {});
+  >(guardAction(async (previous, formData) => {
+    notify("");
+    setLastAction("approve");
+    const result = await approveArticleAction(previous, formData);
+    notify(result.success ?? "");
+    return result;
+  }), {});
   const [rejectState, rejectForm, rejecting] = useActionState<
     StateWithSuccess,
     FormData
-  >(rejectArticleAction, {});
+  >(guardAction(async (previous, formData) => {
+    notify("");
+    setLastAction("reject");
+    const result = await rejectArticleAction(previous, formData);
+    notify(result.success ?? "");
+    return result;
+  }), {});
   const [rejectOpen, setRejectOpen] = useState(false);
   const busy = approving || rejecting;
-  const error = approveState.error ?? rejectState.error;
-  const success = approveState.success ?? rejectState.success;
+  const error = lastAction === "approve" ? approveState.error : rejectState.error;
+
+  // onSubmit instead of a form action: React resets a form after its action,
+  // which would erase the typed note when rejecting fails.
+  const handleReject = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => rejectForm(formData));
+  };
 
   return (
     <div className={styles.actions}>
       <div className={styles.row}>
         <form action={approveForm} className={styles.form}>
           <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
           <SubmitButton
             className={styles.approve}
             pendingText="Onaylanıyor..."
@@ -51,8 +75,9 @@ export function ApprovalActions({ id }: { id: string }) {
       </div>
 
       {rejectOpen && (
-        <form action={rejectForm} className={styles.rejectForm}>
+        <form onSubmit={handleReject} className={styles.rejectForm}>
           <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
           <label htmlFor={`note-${id}`}>Red notu (isteğe bağlı)</label>
           <textarea
             id={`note-${id}`}
@@ -76,11 +101,6 @@ export function ApprovalActions({ id }: { id: string }) {
       {error && (
         <p className={styles.error} role="alert">
           {error}
-        </p>
-      )}
-      {success && (
-        <p className={styles.success} role="status">
-          {success}
         </p>
       )}
     </div>

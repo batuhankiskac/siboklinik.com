@@ -66,11 +66,15 @@ export default function MotionObserver() {
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
+          // 10% of the element must be visible, unless that is more than the
+          // screen can show of a very long section.
+          const { height } = entry.boundingClientRect;
+          if (entry.intersectionRatio < 0.1 && height < window.innerHeight * 5) continue;
           observer.unobserve(entry.target);
           reveal(entry.target as HTMLElement);
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.1 },
+      { rootMargin: "0px 0px -8% 0px", threshold: [0, 0.1] },
     );
 
     const register = (element: HTMLElement) => {
@@ -104,7 +108,16 @@ export default function MotionObserver() {
     });
     mutations.observe(document.body, { childList: true, subtree: true });
 
+    // Sections that were never scrolled into view must not be blank on paper.
+    const showAll = () => {
+      observer.disconnect();
+      hidden.forEach((animation) => animation.cancel());
+      hidden.clear();
+    };
+    window.addEventListener("beforeprint", showAll);
+
     return () => {
+      window.removeEventListener("beforeprint", showAll);
       observer.disconnect();
       mutations.disconnect();
       hidden.forEach((animation) => animation.cancel());

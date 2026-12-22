@@ -5,6 +5,9 @@ import styles from "./AdminForm.module.css";
 export default function ServiceFields({ service }: { service?: Service }) {
   return (
     <>
+      {service && (
+        <input type="hidden" name="version" value={service.updatedAt ?? ""} />
+      )}
       <AdminFormField label="Başlık" htmlFor="title">
         <input
           type="text"

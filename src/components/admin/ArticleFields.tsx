@@ -5,6 +5,9 @@ import styles from "./AdminForm.module.css";
 export default function ArticleFields({ article }: { article?: Article }) {
   return (
     <>
+      {article && (
+        <input type="hidden" name="version" value={article.updatedAt ?? ""} />
+      )}
       <AdminFormField label="Başlık" htmlFor="title">
         <input
           type="text"

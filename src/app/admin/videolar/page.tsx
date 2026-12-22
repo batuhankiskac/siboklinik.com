@@ -1,10 +1,12 @@
 import AdminContentList from "@/components/admin/AdminContentList";
-import { getVideos } from "@/lib/content";
+import { requireAdmin } from "@/lib/auth";
+import { listStoredVideos } from "@/lib/content-admin-read";
 import { videoThumbnail } from "@/lib/youtube";
 import { deleteVideo } from "../actions";
 
 export default async function VideosAdminPage() {
-  const videos = await getVideos();
+  await requireAdmin();
+  const videos = await listStoredVideos();
   return (
     <AdminContentList
       title="Videolar"

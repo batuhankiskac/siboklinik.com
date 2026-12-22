@@ -14,8 +14,12 @@ import {
   withSlugs,
 } from "@/lib/services";
 import { services as staticServices } from "@/lib/static-content";
-import { serviceLinkFor } from "@/data/service-links";
+import { serviceLinkFor as linkFor } from "@/data/service-links";
 import type { Service } from "@/types/content";
+
+// Treats every rule target as live, so the rules themselves are checked.
+const anyPath = { has: () => true } as unknown as ReadonlySet<string>;
+const serviceLinkFor = (topic: { title: string }) => linkFor(topic, anyPath)!;
 
 // Public URLs that existed before services moved to Firestore.
 const LEGACY_IDS = [
