@@ -2,8 +2,8 @@
 // gclid/gbraid/wbraid değerleri asla okunmaz ya da gönderilmez.
 import {
   classifySource,
-  type ContactEventName,
   type ContactSource,
+  type PayloadEventName,
 } from "./contact-stats";
 
 const ENDPOINT = "/api/olcum";
@@ -13,10 +13,13 @@ const LANDING_KEY = "olcum_landing";
 interface SourceInfo {
   source: ContactSource;
   campaign?: string;
+  // Page where the visit started.
+  entry?: string;
 }
 
 let memorySource: SourceInfo | null = null;
 let memoryLanded = false;
+let lastViewPath = "";
 
 function readStore(key: string): string | null {
   try {
@@ -48,24 +51,27 @@ function getSource(): SourceInfo {
       // Bozuk kayıt yeniden sınıflandırılır.
     }
   }
-  const info = classifySource(
+  const info: SourceInfo = classifySource(
     window.location.search,
     document.referrer,
     window.location.hostname,
   );
+  info.entry = window.location.pathname;
   memorySource = info;
   writeStore(SRC_KEY, JSON.stringify(info));
   return info;
 }
 
-export function sendContactEvent(event: ContactEventName) {
+export function sendContactEvent(event: PayloadEventName, path = window.location.pathname) {
   try {
-    const { source, campaign } = getSource();
+    const { source, campaign, entry } = getSource();
+    const clicked = event === "phone" || event === "whatsapp";
     const body = JSON.stringify({
       event,
       source,
       ...(campaign ? { campaign } : {}),
-      path: window.location.pathname,
+      ...(clicked && entry ? { entry } : {}),
+      path,
     });
     if (
       typeof navigator.sendBeacon === "function" &&
@@ -90,4 +96,16 @@ export function trackLandingOnce() {
   memoryLanded = true;
   writeStore(LANDING_KEY, "1");
   sendContactEvent("landing");
+}
+
+// One count for every page that is shown, also after a client-side navigation.
+export function trackPageView(path = window.location.pathname) {
+  // A page the browser loads in advance may never be shown.
+  if ((document as Document & { prerendering?: boolean }).prerendering) {
+    document.addEventListener("prerenderingchange", () => trackPageView(path), { once: true });
+    return;
+  }
+  if (path === lastViewPath) return;
+  lastViewPath = path;
+  sendContactEvent("view", path);
 }
