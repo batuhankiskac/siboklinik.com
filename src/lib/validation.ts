@@ -32,6 +32,8 @@ const FIELD_LABELS: Record<string, string> = {
   content: "İçerik",
   url: "YouTube URL'si",
   citations: "Kaynakça",
+  seoTitle: "SEO başlığı",
+  metaDescription: "Meta açıklama",
 };
 
 export function isValidDocumentId(id: unknown): id is string {
@@ -69,6 +71,19 @@ export function requiredText(
   const trimmed = value.replace(/\r\n?/g, "\n").trim();
   assertWithinLimit(name, trimmed, maxLength);
   return trimmed;
+}
+
+// { [name]: text } if the form has the field, {} (leave as it is) if not.
+export function optionalText(
+  formData: FormData,
+  name: string,
+  maxLength: number,
+): Record<string, string> {
+  const value = formData.get(name);
+  if (typeof value !== "string") return {};
+  const text = value.replace(/\s+/g, " ").trim();
+  assertWithinLimit(name, text, maxLength);
+  return { [name]: text };
 }
 
 // Önce satırlara ayrılır, sonra temizlenmiş satırların toplam uzunluğu sınanır.
