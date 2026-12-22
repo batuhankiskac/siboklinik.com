@@ -96,6 +96,11 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-75 | `article-approval.ts`, `content-admin.ts` | ERR | low | same for approve, reject, unschedule (success shown as an error) and delete (image left behind) | fixed | `lost-answer` |
 | BH-76 | `article-approval.ts`, `ApprovalActions.tsx` | CONC | medium | "Onayla" scheduled a text that was edited after the approval page had been opened; it now asks for a new look | fixed | `lost-answer`, browser check |
 | BH-77 | `ApprovalActions.tsx` | STATE | low | an old approve error hid the message of a later reject | fixed | browser check |
+| BH-78 | `AdminActionForm.tsx` | STATE | medium | side effect of BH-67: Back no longer restored the text typed into a form | fixed | `bughunt-r16`, browser check |
+| BH-79 | `article-approval.ts` | CONC | low | side effect of BH-75: of two rejects at the same moment, one could lose its note and still report success | fixed | `lost-answer` |
+| BH-80 | `AdminActionForm.tsx`, `content-admin.ts` | ERR | medium | saving again after the connection dropped created a second public article | fixed | `lost-answer`, browser check |
+| BH-81 | `content-admin.ts`, edit forms | CONC | medium | with one record open twice, the later save silently put back the text the earlier one had changed | fixed | `lost-answer`, browser check |
+| BH-82 | `article-approval.ts`, `ApprovalActions.tsx` | CONC | low | same as BH-76 for "Reddet" | fixed | `lost-answer` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -158,3 +163,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 15 | two blind reviews: slow connections and pages not ready yet; unusual requests and freshness after admin changes x CONC/STATE/RES/BND | 10 | 8 | 2 | 1 |
 | 16 | review of the round 14-15 fixes; the same classes elsewhere (controls used before the page is ready, unbounded work) x CONC/RES/BND | 4 | 4 | 0 | 1 |
 | 17 | two blind reviews: two admins at once and half-finished writes; static data, structured data, links and scripts x CONC/ERR/CONTRACT | 10 | 7 | 2 | 0 |
+| 18 | review of the round 16-17 fixes; the same classes elsewhere (lost answers, acting on something not shown) x STATE/CONC/ERR | 5 | 5 | 0 | 0 |

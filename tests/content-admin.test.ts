@@ -484,14 +484,14 @@ describe("onay sunucu eylemleri (AC12)", () => {
   it("rejectArticleAction 'note' alanını kütüphaneye iletir", async () => {
     await rejectArticleAction({}, idForm("doc-1", { note: "Kaynakça eksik" }));
 
-    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.stringContaining("Kaynakça eksik"));
+    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.stringContaining("Kaynakça eksik"), undefined);
   });
 
   it("rejectArticleAction not olmadan da çalışır", async () => {
     const result = await rejectArticleAction({}, idForm("doc-1"));
 
     expect(result.error).toBeUndefined();
-    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.any(String));
+    expect(mocks.rejectArticle).toHaveBeenCalledWith("doc-1", expect.any(String), undefined);
   });
 });
 

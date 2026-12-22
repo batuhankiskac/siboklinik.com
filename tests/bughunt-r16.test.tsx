@@ -11,13 +11,13 @@ vi.mock("next/navigation", async (original) => ({
 }));
 vi.mock("@/firebase/config", () => ({ auth: null }));
 
-it("BH-67 fields of an edit form cannot be changed before React resets them", () => {
+it("BH-67, BH-78 fields of an edit form cannot be changed before React resets them", () => {
   const html = renderToStaticMarkup(
     <AdminActionForm action={vi.fn()} submitLabel="Güncelle">
       <textarea name="content" defaultValue="eski" />
     </AdminActionForm>,
   );
-  expect(html).toMatch(/<fieldset[^>]* disabled=""[^>]*><textarea/);
+  expect(html).toMatch(/<fieldset[^>]* inert=""[^>]*><textarea/);
 });
 
 it("BH-68 the login form waits for the page and keeps early typed values", () => {

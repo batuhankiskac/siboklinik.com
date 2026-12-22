@@ -77,6 +77,7 @@ export function ApprovalActions({ id, version }: { id: string; version: string }
       {rejectOpen && (
         <form onSubmit={handleReject} className={styles.rejectForm}>
           <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
           <label htmlFor={`note-${id}`}>Red notu (isteğe bağlı)</label>
           <textarea
             id={`note-${id}`}

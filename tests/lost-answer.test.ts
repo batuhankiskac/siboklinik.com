@@ -24,6 +24,8 @@ type Ref = { path: string; id: string };
 
 const NOW = new Date("2026-03-10T08:00:00Z");
 let store: Map<string, Doc>;
+let rerun: boolean;
+let beforeRerun: () => void;
 let setFails: "applied" | "refused" | null;
 
 function createDb() {
@@ -86,22 +88,25 @@ function createDb() {
         writes.forEach((write) => write());
         return result;
       };
+      if (!rerun) return attempt();
       await attempt();
+      beforeRerun();
       return attempt();
     },
   };
 }
 
-function form() {
+function form(extra: Record<string, string> = {}, withImage = true) {
   const data = new FormData();
   for (const [key, value] of Object.entries({
     title: "Başlık",
     summary: "Özet",
     content: "Metin",
     citations: "",
+    ...extra,
   }))
     data.set(key, value);
-  data.set("image", new File([new Uint8Array([1])], "a.png", { type: "image/png" }));
+  if (withImage) data.set("image", new File([new Uint8Array([1])], "a.png", { type: "image/png" }));
   return data;
 }
 
@@ -113,6 +118,8 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   store = new Map();
   setFails = null;
+  rerun = true;
+  beforeRerun = () => {};
   h.db = createDb();
   h.uploadImage.mockResolvedValue(NEW);
 });
@@ -161,6 +168,52 @@ it("BH-76 refuses to approve a text that changed after it was shown", async () =
   expect(store.get("articles/a")!.status).toBe("pending");
   await approveArticle("a", NOW, NOW.toISOString());
   expect(store.get("articles/a")!.status).toBe("scheduled");
+});
+
+describe("actions on something else than what was shown", () => {
+  const OTHER = "2026-03-01T10:00:00.000Z";
+
+  it("BH-79 a reject does not pass off another reject as its own", async () => {
+    store.set("articles/a", { title: "A", status: "pending" });
+    beforeRerun = () => store.set("articles/a", { title: "A", status: "rejected" });
+    await expect(rejectArticle("a", "Kaynak ekleyin")).rejects.toThrow("artık onay bekleyen");
+  });
+
+  it("BH-80 saving a new record again from the same form keeps one record", async () => {
+    const recordId = "0123456789abcdef0123";
+    await expect(
+      saveContent(articleCollection, null, form({ recordId }, false)),
+    ).rejects.toThrow("SAVED");
+    await expect(
+      saveContent(articleCollection, null, form({ recordId, summary: "Düzeltildi" }, false)),
+    ).rejects.toThrow("SAVED");
+    expect([...store.values()]).toEqual([expect.objectContaining({ summary: "Düzeltildi" })]);
+  });
+
+  it("BH-81 refuses an edit of a text that was changed meanwhile", async () => {
+    rerun = false;
+    store.set("articles/a", { title: "Başlık", summary: "Özet", content: "Başkasının metni", updatedAt: NOW_TS() });
+    const result = await saveContent(articleCollection, "a", form({ version: OTHER }));
+    expect(result.error).toContain("siz düzenlerken değiştirildi");
+    expect(store.get("articles/a")!.content).toBe("Başkasının metni");
+    expect(h.deleteImage.mock.calls).toEqual([[NEW.imageUrl, NEW.imagePath]]);
+  });
+
+  it.each([
+    ["the shown version", { version: NOW.toISOString() }, "Eski"],
+    ["its own text stored by an earlier attempt", { version: OTHER }, "Metin"],
+  ])("BH-81 accepts an edit of %s", async (_name, extra, content) => {
+    store.set("articles/a", { title: "Başlık", summary: "Özet", content, citations: [], updatedAt: NOW_TS() });
+    await expect(saveContent(articleCollection, "a", form(extra, false))).rejects.toThrow("SAVED");
+    expect(store.get("articles/a")!.content).toBe("Metin");
+  });
+
+  it("BH-82 refuses to reject a text that changed after it was shown", async () => {
+    store.set("articles/a", { title: "A", status: "pending", updatedAt: NOW_TS() });
+    await expect(rejectArticle("a", "", OTHER)).rejects.toThrow("değiştirildi");
+    await rejectArticle("a", "", NOW.toISOString());
+    expect(store.get("articles/a")!.status).toBe("rejected");
+  });
 });
 
 function NOW_TS() {

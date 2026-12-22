@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import type { FormState } from "@/app/admin/actions";
 import { guardAction } from "@/lib/guard-action";
 import { useReady } from "@/lib/use-ready";
@@ -20,6 +20,7 @@ export default function AdminActionForm({
   children,
 }: AdminActionFormProps) {
   const [state, formAction, pending] = useActionState(guardAction(action), {});
+  const recordId = useRef<string | null>(null);
   const ready = useReady();
   const [clientError, setClientError] = useState<string | null>(null);
   const error = clientError ?? state.error;
@@ -35,6 +36,8 @@ export default function AdminActionForm({
       setClientError(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }
+    recordId.current ??= crypto.randomUUID().replaceAll("-", "").slice(0, 20);
+    formData.set("recordId", recordId.current);
     setClientError(null);
     startTransition(() => formAction(formData));
   };
@@ -42,8 +45,9 @@ export default function AdminActionForm({
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
       {/* React resets text areas to the stored text when it takes over the page;
-          text typed before that would be lost without a message. */}
-      <fieldset disabled={!ready} className={styles.fields}>
+          text typed before that would be lost without a message. `inert` and not
+          `disabled`: browsers do not restore disabled fields after Back. */}
+      <fieldset inert={!ready} className={styles.fields}>
         {children}
       </fieldset>
       {error && (

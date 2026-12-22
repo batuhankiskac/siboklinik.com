@@ -9,7 +9,7 @@ import { updateTag } from "next/cache";
 import type { ContentCollectionConfig } from "./content-collections";
 import { getAdminDb } from "./firebase-admin";
 import { isPublic } from "./article-status";
-import { toArticleSummary } from "./normalize";
+import { isoDate, toArticleSummary } from "./normalize";
 import { assignSlugs, baseSlug, isValidSlug, slugify } from "./slug";
 import { deleteImage, uploadImage, type UploadedImage } from "./uploads";
 import {
@@ -106,6 +106,30 @@ async function slugsMovedByDelete(
   }
 }
 
+// Two people can have the same edit form open. Saving the older one would put
+// back every text the other has changed, so it is refused. A repeated save that
+// finds its own text is not a conflict.
+function assertNotChangedMeanwhile(data: DocumentData, fields: DocumentData, formData: FormData) {
+  const version = formData.get("version");
+  if (typeof version !== "string" || version === (isoDate(data.updatedAt) ?? "")) return;
+  const sameText = Object.entries(fields).every(
+    ([key, value]) => JSON.stringify(data[key]) === JSON.stringify(value),
+  );
+  if (sameText) return;
+  throw new FormError(
+    "Bu kayıt siz düzenlerken değiştirildi. Yazdıklarınızı kopyalayın, sayfayı yenileyin ve değişikliğinizi yeni metin üzerinde yapın.",
+  );
+}
+
+// Id chosen once by an open "new record" form (AdminActionForm.tsx): saving again
+// after a lost answer then writes the same record instead of a second one.
+function newReference(collectionRef: CollectionReference, formData: FormData) {
+  const recordId = formData.get("recordId");
+  return typeof recordId === "string" && /^[0-9a-f]{20}$/.test(recordId)
+    ? collectionRef.doc(recordId)
+    : collectionRef.doc();
+}
+
 function errorState(error: unknown): FormState {
   if (error instanceof FormError) return { error: error.message };
   console.error("Admin işlemi başarısız:", error);
@@ -141,6 +165,7 @@ export async function saveContent(
           const snapshot = await transaction.get(reference);
           if (!snapshot.exists) throw new FormError(config.notFound);
           const data = snapshot.data()!;
+          assertNotChangedMeanwhile(data, fields, formData);
           const previous = currentImage(data);
           // Freeze the URL the article had before this edit (derived from the
           // previous title) the first time a slug-less doc is saved.
@@ -166,7 +191,7 @@ export async function saveContent(
         });
       } else {
         const slug = config.stableSlug ? slugify(String(fields.title ?? "")) : "";
-        const reference = collectionRef.doc();
+        const reference = newReference(collectionRef, formData);
         try {
           await reference.set({
             ...fields,

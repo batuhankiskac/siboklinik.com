@@ -15,6 +15,15 @@ function database() {
   return db;
 }
 
+// shownVersion: updatedAt of the text the reviewer saw ("" when it had none).
+function assertShownVersion(updatedAt: unknown, shownVersion?: string) {
+  if (shownVersion !== undefined && (isoDate(updatedAt) ?? "") !== shownVersion) {
+    throw new FormError(
+      "Makale siz incelerken değiştirildi. Sayfayı yenileyip yeni metni inceleyin.",
+    );
+  }
+}
+
 // Approvals are serialized through a fixed lock doc that every approve
 // transaction reads and writes: two concurrent approvals conflict, the loser
 // retries and then sees the other's scheduled doc, so no two articles can land
@@ -26,7 +35,6 @@ function database() {
 export async function approveArticle(
   id: string,
   now: Date = new Date(),
-  // updatedAt of the text the approver was shown ("" when it had none).
   shownVersion?: string,
 ): Promise<{ publishAt: string }> {
   const db = database();
@@ -49,11 +57,7 @@ export async function approveArticle(
     if (data.status !== "pending") {
       throw new FormError("Bu makale artık onay bekleyen durumda değil");
     }
-    if (shownVersion !== undefined && (isoDate(data.updatedAt) ?? "") !== shownVersion) {
-      throw new FormError(
-        "Makale siz incelerken değiştirildi. Sayfayı yenileyip yeni metni inceleyin.",
-      );
-    }
+    assertShownVersion(data.updatedAt, shownVersion);
     const scheduledSnap = await tx.get(
       db.collection("articles").where("status", "==", "scheduled"),
     );
@@ -78,7 +82,11 @@ export async function approveArticle(
 }
 
 // Rejecting never deletes the document.
-export async function rejectArticle(id: string, note: string): Promise<void> {
+export async function rejectArticle(
+  id: string,
+  note: string,
+  shownVersion?: string,
+): Promise<void> {
   const db = database();
   const ref = db.collection("articles").doc(id);
   // Browsers submit line breaks as CRLF but count them as one character.
@@ -87,10 +95,14 @@ export async function rejectArticle(id: string, note: string): Promise<void> {
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new FormError("Makale bulunamadı");
-    if (attempted && snap.data()?.status === "rejected") return;
-    if (snap.data()?.status !== "pending") {
+    const data = snap.data()!;
+    // Another admin's reject without this note is not the same result: only
+    // articles with a note are revised.
+    if (attempted && data.status === "rejected" && (data.reviewNote ?? "") === trimmed) return;
+    if (data.status !== "pending") {
       throw new FormError("Bu makale artık onay bekleyen durumda değil");
     }
+    assertShownVersion(data.updatedAt, shownVersion);
     tx.update(ref, {
       status: "rejected",
       reviewNote: trimmed ? trimmed : FieldValue.delete(),

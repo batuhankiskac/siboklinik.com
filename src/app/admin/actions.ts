@@ -78,6 +78,11 @@ function approvalError(error: unknown): ApprovalState {
   return { error: "İşlem tamamlanamadı. Lütfen tekrar deneyin." };
 }
 
+function formVersion(formData: FormData): string | undefined {
+  const version = formData.get("version");
+  return typeof version === "string" ? version : undefined;
+}
+
 function formId(formData: FormData): string {
   return assertDocumentId(formData.get("id"));
 }
@@ -89,11 +94,10 @@ export async function approveArticleAction(
   const denied = await adminSessionError();
   if (denied) return denied;
   try {
-    const version = formData.get("version");
     const { publishAt } = await approveArticle(
       formId(formData),
       new Date(),
-      typeof version === "string" ? version : undefined,
+      formVersion(formData),
     );
     updateTag("articles");
     return {
@@ -112,7 +116,11 @@ export async function rejectArticleAction(
   if (denied) return denied;
   try {
     const note = formData.get("note");
-    await rejectArticle(formId(formData), typeof note === "string" ? note : "");
+    await rejectArticle(
+      formId(formData),
+      typeof note === "string" ? note : "",
+      formVersion(formData),
+    );
     updateTag("articles");
     return { success: "Makale reddedildi." };
   } catch (error) {
