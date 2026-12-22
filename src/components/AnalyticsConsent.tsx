@@ -104,6 +104,16 @@ export default function AnalyticsConsent() {
     return () => window.removeEventListener(OPEN_CONSENT_EVENT, open);
   }, []);
 
+  // Going back leaves the page the dialog was opened on.
+  useEffect(() => {
+    const close = () => {
+      returnFocusRef.current = null;
+      setShowPreferences(false);
+    };
+    window.addEventListener("popstate", close);
+    return () => window.removeEventListener("popstate", close);
+  }, []);
+
   // Panel açılınca odak içindeki ilk düğmeye (Kapat) taşınır.
   useEffect(() => {
     if (showPreferences) {

@@ -9,6 +9,8 @@ export class FormError extends Error {
 }
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const IMAGE_EMPTY_MESSAGE =
+  "Seçilen görsel dosyası boş. Lütfen farklı bir dosya deneyin.";
 export const IMAGE_TOO_LARGE_MESSAGE =
   "Görsel boyutu 5 MB veya daha küçük olmalıdır.";
 export const IMAGE_TYPE_MESSAGE =
@@ -87,7 +89,8 @@ export function optionalLines(
 
 export function validateImageFile(file: Pick<File, "type" | "size">): string | null {
   if (!ALLOWED_TYPES.has(file.type)) return IMAGE_TYPE_MESSAGE;
-  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) return IMAGE_TOO_LARGE_MESSAGE;
+  if (file.size <= 0) return IMAGE_EMPTY_MESSAGE;
+  if (file.size > MAX_UPLOAD_BYTES) return IMAGE_TOO_LARGE_MESSAGE;
   return null;
 }
 

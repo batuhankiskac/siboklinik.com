@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  IMAGE_EMPTY_MESSAGE,
   IMAGE_TOO_LARGE_MESSAGE,
   IMAGE_TYPE_MESSAGE,
   MAX_UPLOAD_BYTES,
@@ -24,9 +25,7 @@ describe("validateImageFile", () => {
   });
 
   it("boş veya 5 MB'tan büyük dosyaları reddeder", () => {
-    expect(validateImageFile({ type: "image/png", size: 0 })).toBe(
-      IMAGE_TOO_LARGE_MESSAGE,
-    );
+    expect(validateImageFile({ type: "image/png", size: 0 })).toBe(IMAGE_EMPTY_MESSAGE);
     expect(
       validateImageFile({ type: "image/png", size: MAX_UPLOAD_BYTES + 1 }),
     ).toBe(IMAGE_TOO_LARGE_MESSAGE);

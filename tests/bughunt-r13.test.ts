@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { saveContent } from "@/lib/content-admin";
 import { articleCollection } from "@/lib/content-collections";
-import { IMAGE_TOO_LARGE_MESSAGE } from "@/lib/validation";
 
 const h = vi.hoisted(() => ({ set: vi.fn(), uploadImage: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -63,11 +62,20 @@ it("BH-52 a chosen empty image file is reported, no chosen file is not", async (
     return saveContent(articleCollection, null, form);
   };
   await expect(save(new File([], "bos.jpg", { type: "image/jpeg" }))).resolves.toEqual({
-    error: IMAGE_TOO_LARGE_MESSAGE,
+    error: expect.stringContaining("boş"),
   });
   expect(h.set).not.toHaveBeenCalled();
   // What the server receives from a file input without a choice.
   const none = new File([], "undefined", { type: "application/octet-stream" });
   await expect(save(none)).rejects.toThrow("NEXT_REDIRECT");
   expect(h.set).toHaveBeenCalledTimes(1);
+});
+
+it("BH-56 a wide table or code line scrolls inside the approval card", () => {
+  expect(rule("app/admin/makaleler/onay/onay.module.css", ".list")).toContain(
+    "grid-template-columns: minmax(0, 1fr)",
+  );
+  expect(rule("components/admin/ArticlePreview.module.css", ".prose pre")).toContain(
+    "overflow-x: auto",
+  );
 });

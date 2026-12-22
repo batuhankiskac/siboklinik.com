@@ -526,3 +526,16 @@ test("BH-54: WhatsApp bağlantısına orta tuşla tıklama da sayılır", async 
   await footer.getByRole("link", { name: /WhatsApp/ }).click({ button: "middle" });
   await expect.poll(clicks).toBe(1);
 });
+
+test("BH-57: çerez paneli tarayıcının geri düğmesiyle kapanır", async ({ page }) => {
+  await page.goto("/hizmetler");
+  await page.getByRole("contentinfo").getByRole("link", { name: "İletişim" }).click();
+  await expect(page).toHaveURL(/\/iletisim$/);
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/hizmetler$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await expect(page.getByRole("button", { name: "Çerez tercihleri" })).not.toBeFocused();
+});

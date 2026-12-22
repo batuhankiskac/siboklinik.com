@@ -74,6 +74,9 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-53 | `AnalyticsConsent.tsx` | STATE | medium | on the 404 page of a missing article, service or symptom the consent defaults and the saved choice never reached the data layer before GTM | fixed | `e2e/site.spec.ts` |
 | BH-54 | `ContactClickTracker.tsx` | CONTRACT | low | opening WhatsApp with the middle mouse button was not counted | fixed | `e2e/site.spec.ts` |
 | BH-55 | `src/app/not-found.tsx` | STATE | low | the footer year of the root 404 page stayed at the build year | fixed | build output (page now refreshes every 5 minutes) |
+| BH-56 | `onay.module.css`, `ArticlePreview.module.css` | BND | medium | since BH-43 and BH-49, a pending article with a table or a long code line made the approval card wider than the screen, with the rest out of reach | fixed | `bughunt-r13`, browser check |
+| BH-57 | `AnalyticsConsent.tsx` | STATE | low | the open cookie dialog stayed over the previous page after Back, and the choice then jumped to the footer | fixed | `e2e/site.spec.ts` |
+| BH-58 | `src/lib/validation.ts` | ERR | low | an empty image file was refused with the "5 MB" message | fixed | `uploads.test.ts` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -128,3 +131,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 11 | outage behaviour of list pages, schedule dates, mutation run on the remaining files x ERR/BND/CONTRACT | 3 | 0 | 3 | 0 |
 | 12 | blind review of client components, CSS, data files and the smaller admin forms; list size x STATE/BND/CONTRACT/PERF | 9 | 8 | 1 | 0 |
 | 13 | two blind reviews: admin panel in the browser; SEO output, CSP, consent, headers x STATE/BND/ERR/CONTRACT | 9 | 7 | 2 | 0 |
+| 14 | fresh review of rounds 10-13 in the browser x STATE/BND/ERR | 3 | 3 | 0 | 0 |
