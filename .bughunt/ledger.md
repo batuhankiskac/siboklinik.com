@@ -83,6 +83,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-62 | `AnalyticsConsent.tsx` | STATE | medium | the menu could be opened behind the cookie dialog, after which the dialog did not respond | fixed | `e2e/site.spec.ts` |
 | BH-63 | `Header.tsx` | STATE | low | "SIBO Nedir?" did nothing when the address already pointed to that section | fixed | `e2e/site.spec.ts` |
 | BH-64 | `button.module.css` | BND | low | with enlarged text the phone button ran off a phone screen | fixed | `e2e/site.spec.ts` |
+| BH-65 | `src/app/api/session/route.ts`, `src/lib/read-limited.ts` | RES | medium | the request body had no size limit (same class as BH-26) | fixed | `session-route.test.ts` |
+| BH-66 | `src/app/(site)/belirtiler/[id]` | RES | medium | each unknown symptom address was rendered and kept as a page of its own; they now share the general 404 page | fixed | `e2e/site.spec.ts` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -107,6 +109,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-22 | article list cache | PERF | - | 1500 articles (about four years at one per day) | rejected (1.2 MB of the 2 MB entry limit, pages answer well under a second) | - |
 | R-23 | `next.config.ts` redirects | CONTRACT | - | an old address on `www` takes two permanent redirects | accepted (it ends at the right page; only when the host does not redirect `www` itself) | - |
 | R-24 | metadata, robots, sitemap, JSON-LD, CSP, cache headers | CONTRACT | - | production build over HTTP and in Chromium | rejected (no defect; real Google tags could not be loaded offline) | - |
+| R-25 | `src/lib/content.ts` services | ERR | - | when the first read after a service edit fails, the built-in service texts show for up to about 5 minutes | accepted (documented fallback that keeps the service pages up; corrects itself) | - |
+| R-26 | public pages after every admin change | STATE | - | create, edit, image, delete, approve, reject, unschedule through the panel, checked at once on list, detail, sitemap, related links and an open tab | rejected (always current) | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -138,3 +142,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 12 | blind review of client components, CSS, data files and the smaller admin forms; list size x STATE/BND/CONTRACT/PERF | 9 | 8 | 1 | 0 |
 | 13 | two blind reviews: admin panel in the browser; SEO output, CSP, consent, headers x STATE/BND/ERR/CONTRACT | 9 | 7 | 2 | 0 |
 | 14 | fresh review of rounds 10-13 in the browser x STATE/BND/ERR | 3 | 3 | 0 | 0 |
+| 15 | two blind reviews: slow connections and pages not ready yet; unusual requests and freshness after admin changes x CONC/STATE/RES/BND | 10 | 8 | 2 | 1 |

@@ -73,6 +73,26 @@ describe("POST /api/session", () => {
     expect(h.auth.verifyIdToken).not.toHaveBeenCalled();
   });
 
+  it("BH-65 stops reading an oversized body", async () => {
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        if (pulled > 1000) controller.close();
+        else controller.enqueue(new Uint8Array(1024).fill(32));
+      },
+    });
+    const response = await POST(
+      new NextRequest("https://siboklinik.com/api/session", {
+        method: "POST",
+        body,
+        duplex: "half",
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(pulled).toBeLessThan(50);
+  });
+
   it("refuses a token that cannot be verified and a missing configuration", async () => {
     h.auth.verifyIdToken.mockRejectedValue(new Error("revoked"));
     expect((await login('{"idToken":"t"}')).status).toBe(401);

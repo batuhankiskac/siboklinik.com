@@ -7,7 +7,11 @@ import { getSymptom, symptoms } from "@/lib/static-content";
 type PageProps = { params: Promise<{ id: string }> };
 
 // Belirti sayfaları sabit içeriktir (src/data/belirtiler.json) ve build'de
-// üretilir. Bilinmeyen id'ler notFound() ile 404 döner.
+// üretilir.
+// All symptom pages are known at build time; other ids are refused without
+// rendering and caching a page for each of them.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return symptoms.map((symptom) => ({ id: symptom.id }));
 }

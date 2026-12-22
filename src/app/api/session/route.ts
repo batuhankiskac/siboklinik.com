@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminAuth } from "@/lib/firebase-admin";
+import { readLimited } from "@/lib/read-limited";
 import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "@/lib/session";
 import { isAdminToken } from "@/lib/validation";
 
@@ -12,6 +13,8 @@ const cookieOptions = {
 
 // Firebase önerisi: yalnız son 5 dakikada giriş yapılmışsa oturum oluşturulur.
 const MAX_AUTH_AGE_SECONDS = 5 * 60;
+// An ID token is a few KB.
+const MAX_BODY_BYTES = 16 * 1024;
 
 export async function POST(request: NextRequest) {
   const adminAuth = getAdminAuth();
@@ -23,7 +26,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = (await request.json()) as { idToken?: unknown };
+    const text = await readLimited(request, MAX_BODY_BYTES);
+    if (text === null) {
+      return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 });
+    }
+    const body = JSON.parse(text) as { idToken?: unknown };
     if (typeof body.idToken !== "string" || !body.idToken) {
       return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 });
     }

@@ -189,7 +189,7 @@ test("sabit belirti ve hizmet sayfaları açılır, bilinmeyen kimlik 404 döner
 
   const missingSymptom = await page.goto("/belirtiler/olmayan-belirti");
   expect(missingSymptom?.status()).toBe(404);
-  await expect(page.getByText("Belirti bulunamadı.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sayfa bulunamadı" })).toBeVisible();
 
   for (const path of ["/hizmetler/olmayan-hizmet", "/makaleler/olmayan-makale"]) {
     const response = await request.get(path);
@@ -593,4 +593,12 @@ test("BH-64: büyütülmüş yazıda düğmeler ekrandan taşmaz", async ({ play
     expect(right, path).toBeLessThanOrEqual(360);
   }
   await browser.close();
+});
+
+test("BH-66: bilinmeyen belirti adresleri önbelleğe alınmaz", async ({ request }) => {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await request.get("/belirtiler/boyle-bir-belirti-yok");
+    expect(response.status()).toBe(404);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
 });

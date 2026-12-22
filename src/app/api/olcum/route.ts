@@ -5,6 +5,7 @@ import {
   validatePayload,
 } from "@/lib/contact-stats";
 import { recordContactEvent } from "@/lib/contact-stats-server";
+import { readLimited } from "@/lib/read-limited";
 import { SITE_URL } from "@/lib/site";
 
 // Anonim, tutarlı toplam sayaç: IP, User-Agent veya ziyaretçiye ait hiçbir
@@ -18,25 +19,6 @@ function hostOf(value: string | null): string | null {
   } catch {
     return null;
   }
-}
-
-// Stops reading as soon as the limit is passed and returns null then.
-async function readLimited(request: NextRequest): Promise<string | null> {
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
 }
 
 function isSameOrigin(request: NextRequest): boolean {
@@ -60,7 +42,7 @@ export async function POST(request: NextRequest) {
   try {
     if (!isSameOrigin(request)) return noContent();
     if (isBotUserAgent(request.headers.get("user-agent"))) return noContent();
-    const text = await readLimited(request);
+    const text = await readLimited(request, MAX_BODY_BYTES);
     if (text === null) return noContent();
     const payload = validatePayload(JSON.parse(text));
     if (!payload) return noContent();
