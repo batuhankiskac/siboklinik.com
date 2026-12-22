@@ -13,13 +13,15 @@ import styles from "./ApprovalActions.module.css";
 
 type StateWithSuccess = FormState & { success?: string };
 
-export function ApprovalActions({ id }: { id: string }) {
+export function ApprovalActions({ id, version }: { id: string; version: string }) {
   const notify = useApprovalNotice();
+  const [lastAction, setLastAction] = useState<"approve" | "reject">("approve");
   const [approveState, approveForm, approving] = useActionState<
     StateWithSuccess,
     FormData
   >(guardAction(async (previous, formData) => {
     notify("");
+    setLastAction("approve");
     const result = await approveArticleAction(previous, formData);
     notify(result.success ?? "");
     return result;
@@ -29,13 +31,14 @@ export function ApprovalActions({ id }: { id: string }) {
     FormData
   >(guardAction(async (previous, formData) => {
     notify("");
+    setLastAction("reject");
     const result = await rejectArticleAction(previous, formData);
     notify(result.success ?? "");
     return result;
   }), {});
   const [rejectOpen, setRejectOpen] = useState(false);
   const busy = approving || rejecting;
-  const error = approveState.error ?? rejectState.error;
+  const error = lastAction === "approve" ? approveState.error : rejectState.error;
 
   // onSubmit instead of a form action: React resets a form after its action,
   // which would erase the typed note when rejecting fails.
@@ -50,6 +53,7 @@ export function ApprovalActions({ id }: { id: string }) {
       <div className={styles.row}>
         <form action={approveForm} className={styles.form}>
           <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
           <SubmitButton
             className={styles.approve}
             pendingText="Onaylanıyor..."

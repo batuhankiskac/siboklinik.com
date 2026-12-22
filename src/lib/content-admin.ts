@@ -52,7 +52,7 @@ function currentImage(data: DocumentData) {
 // field and does not count. If that cannot be checked, an orphaned file is the safer outcome.
 async function deleteUnusedImage(
   collectionRef: CollectionReference,
-  docId: string,
+  docId: string | null,
   image: ReturnType<typeof currentImage>,
 ): Promise<void> {
   if (image.imageUrl) {
@@ -137,7 +137,7 @@ export async function saveContent(
         const reference = collectionRef.doc(docId);
         // Okuma ve güncelleme tek işlemde yapılır; eşzamanlı düzenlemelerde
         // gerçekten değiştirilen önceki görsel silinir.
-        replaced = await db.runTransaction(async (transaction) => {
+        await db.runTransaction(async (transaction) => {
           const snapshot = await transaction.get(reference);
           if (!snapshot.exists) throw new FormError(config.notFound);
           const data = snapshot.data()!;
@@ -160,21 +160,32 @@ export async function saveContent(
             imagePath: uploaded?.imagePath ?? previous.imagePath,
             updatedAt: FieldValue.serverTimestamp(),
           });
-          return previous;
+          // Firestore runs this again when the answer to an applied commit is
+          // lost; the document then already holds the new image.
+          if (!uploaded || previous.imageUrl !== uploaded.imageUrl) replaced = previous;
         });
       } else {
         const slug = config.stableSlug ? slugify(String(fields.title ?? "")) : "";
-        await collectionRef.doc().set({
-          ...fields,
-          ...(slug ? { slug } : {}),
-          imageUrl: uploaded?.imageUrl ?? null,
-          imagePath: uploaded?.imagePath ?? null,
-          createdAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp(),
-        });
+        const reference = collectionRef.doc();
+        try {
+          await reference.set({
+            ...fields,
+            ...(slug ? { slug } : {}),
+            imageUrl: uploaded?.imageUrl ?? null,
+            imagePath: uploaded?.imagePath ?? null,
+            createdAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        } catch (error) {
+          // The write may have been stored although its answer was lost; saving
+          // again would then create a second record.
+          const stored = await reference.get().catch(() => null);
+          if (!stored?.exists) throw error;
+        }
       }
     } catch (error) {
-      if (uploaded) await deleteImage(uploaded.imageUrl, uploaded.imagePath);
+      // Kept when a document uses it after all (applied, but reported as failed).
+      if (uploaded) await deleteUnusedImage(collectionRef, null, uploaded);
       throw error;
     }
     if (uploaded && docId && replaced) {
@@ -199,9 +210,11 @@ export async function deleteContent(
     const db = database();
     const collectionRef = db.collection(config.collection);
     const reference = collectionRef.doc(docId);
-    const previous = await db.runTransaction(async (transaction) => {
+    let previous: ReturnType<typeof currentImage> | null = null;
+    await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(reference);
-      if (!snapshot.exists) return null;
+      // Also reached when this runs again after an applied delete.
+      if (!snapshot.exists) return;
       const moved = config.stableSlug
         ? await slugsMovedByDelete(transaction, collectionRef, docId)
         : [];
@@ -209,7 +222,7 @@ export async function deleteContent(
         transaction.update(collectionRef.doc(otherId), { slug });
       }
       transaction.delete(reference);
-      return currentImage(snapshot.data()!);
+      previous = currentImage(snapshot.data()!);
     });
     // Belge silindikten sonra etiket hemen güncellenir; görsel silme hatası
     // belgenin silinmiş olduğu gerçeğini değiştirmez.

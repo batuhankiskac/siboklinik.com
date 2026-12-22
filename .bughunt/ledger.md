@@ -89,6 +89,13 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-68 | `LoginForm.tsx` | CONC | medium | an email and password filled in before the page was ready were sent empty or cleared | fixed | `bughunt-r16`, browser check |
 | BH-69 | `next.config.ts` images | RES | low | video thumbnails were optimized and kept again for every extra query string; disk use had no fixed limit | fixed | `bughunt-r16` |
 | BH-70 | `globals.css`, `ContactSection`, `iletisim` | BND | low | with text at 200% the phone number and long words still ran off a phone screen (rest of BH-64) | fixed | `e2e/site.spec.ts` BH-64 |
+| BH-71 | `scripts/migrate-image-fields.mjs` | CONTRACT | low | moving the image field gave every article a new change and review date | fixed | `bughunt-r17` |
+| BH-72 | `src/app/(site)/page.tsx` | CONTRACT | low | the home page was the only page whose share image had no declared size | fixed | `bughunt-r17` |
+| BH-73 | `src/lib/content-admin.ts` | ERR | medium | when Firestore applied an edit but its answer was lost, the newly uploaded image was deleted and the save reported success | fixed | `lost-answer` |
+| BH-74 | `src/lib/content-admin.ts` | ERR | medium | same for a new record: reported as failed, image deleted, and saving again made a second article | fixed | `lost-answer` |
+| BH-75 | `article-approval.ts`, `content-admin.ts` | ERR | low | same for approve, reject, unschedule (success shown as an error) and delete (image left behind) | fixed | `lost-answer` |
+| BH-76 | `article-approval.ts`, `ApprovalActions.tsx` | CONC | medium | "Onayla" scheduled a text that was edited after the approval page had been opened; it now asks for a new look | fixed | `lost-answer`, browser check |
+| BH-77 | `ApprovalActions.tsx` | STATE | low | an old approve error hid the message of a later reject | fixed | browser check |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -115,6 +122,8 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | R-24 | metadata, robots, sitemap, JSON-LD, CSP, cache headers | CONTRACT | - | production build over HTTP and in Chromium | rejected (no defect; real Google tags could not be loaded offline) | - |
 | R-25 | `src/lib/content.ts` services | ERR | - | when the first read after a service edit fails, the built-in service texts show for up to about 5 minutes | accepted (documented fallback that keeps the service pages up; corrects itself) | - |
 | R-26 | public pages after every admin change | STATE | - | create, edit, image, delete, approve, reject, unschedule through the panel, checked at once on list, detail, sitemap, related links and an open tab | rejected (always current) | - |
+| R-27 | root 404 page | CONTRACT | - | 404 pages carry the title of the home page | question for the owner (page titles are out of scope; not indexed) | - |
+| R-28 | `/videolar` without videos | CONTRACT | - | left out of the sitemap but still indexable | question for the owner | - |
 
 ## Eliminated bug classes
 | pattern | instances fixed | guard |
@@ -148,3 +157,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 14 | fresh review of rounds 10-13 in the browser x STATE/BND/ERR | 3 | 3 | 0 | 0 |
 | 15 | two blind reviews: slow connections and pages not ready yet; unusual requests and freshness after admin changes x CONC/STATE/RES/BND | 10 | 8 | 2 | 1 |
 | 16 | review of the round 14-15 fixes; the same classes elsewhere (controls used before the page is ready, unbounded work) x CONC/RES/BND | 4 | 4 | 0 | 1 |
+| 17 | two blind reviews: two admins at once and half-finished writes; static data, structured data, links and scripts x CONC/ERR/CONTRACT | 10 | 7 | 2 | 0 |

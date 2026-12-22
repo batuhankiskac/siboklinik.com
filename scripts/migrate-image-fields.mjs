@@ -1,5 +1,5 @@
 import { cert, initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
 
 // src/lib/validation.ts içindeki parsePrivateKey ile aynı kurallar: base64
 // değeri önceliklidir, tırnaklar kaldırılır, kaçışlı \n gerçek satır sonuna çevrilir.
@@ -49,7 +49,6 @@ for (const collectionName of collections) {
     for (const document of updates.slice(index, index + 400)) {
       batch.update(document.ref, {
         imageUrl: document.data().image,
-        updatedAt: FieldValue.serverTimestamp(),
       });
     }
     await batch.commit();

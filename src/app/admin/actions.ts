@@ -89,7 +89,12 @@ export async function approveArticleAction(
   const denied = await adminSessionError();
   if (denied) return denied;
   try {
-    const { publishAt } = await approveArticle(formId(formData));
+    const version = formData.get("version");
+    const { publishAt } = await approveArticle(
+      formId(formData),
+      new Date(),
+      typeof version === "string" ? version : undefined,
+    );
     updateTag("articles");
     return {
       success: `Makale onaylandı, yayın tarihi: ${formatDateTime(publishAt)}`,

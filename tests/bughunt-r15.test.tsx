@@ -17,7 +17,7 @@ vi.mock("@/app/admin/actions", () => ({
 it.each([
   ["BH-59 delete", <DeleteContentForm key="d" id="a" deleteAction={vi.fn()} />],
   ["BH-60 save", <AdminActionForm key="s" action={vi.fn()} submitLabel="Kaydet"><input name="title" /></AdminActionForm>],
-  ["BH-61 approve", <ApprovalActions key="a" id="a" />],
+  ["BH-61 approve", <ApprovalActions key="a" id="a" version="" />],
   ["BH-61 unschedule", <UnscheduleForm key="u" id="a" />],
 ])("%s cannot be submitted before the page is ready", (_name, form) => {
   const buttons = renderToStaticMarkup(form).match(/<button type="submit"[^>]*>/g);

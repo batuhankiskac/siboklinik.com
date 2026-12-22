@@ -129,7 +129,7 @@ describe("citation addresses", () => {
 it("BH-40 a failed call clears the previous success message", async () => {
   renderToStaticMarkup(
     <>
-      <ApprovalActions id="a" />
+      <ApprovalActions id="a" version="" />
       <UnscheduleForm id="b" />
     </>,
   );

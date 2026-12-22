@@ -15,7 +15,6 @@ export const metadata: Metadata = pageMetadata({
   title: siteData.seo.home.title,
   description: siteData.seo.home.description,
   path: "/",
-  image: "/og.jpg",
 });
 
 const sections = siteData.home.sections as HomeSection[];

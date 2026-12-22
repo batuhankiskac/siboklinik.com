@@ -28,7 +28,7 @@ export default async function PendingArticlesPage() {
                 <article key={article.id} className={styles.card}>
                   <ArticlePreview article={article} />
                   <div className={styles.footer}>
-                    <ApprovalActions id={article.id} />
+                    <ApprovalActions id={article.id} version={article.updatedAt ?? ""} />
                     <Link
                       href={`/admin/makaleler/duzenle/${article.id}`}
                       className={styles.edit}

@@ -19,20 +19,40 @@ function database() {
 // transaction reads and writes: two concurrent approvals conflict, the loser
 // retries and then sees the other's scheduled doc, so no two articles can land
 // on the same Istanbul day. All reads happen before any write.
+//
+// Firestore runs a transaction again when the answer to its commit is lost, even
+// if the commit was applied. The three functions below then meet their own result
+// and must report it as success.
 export async function approveArticle(
   id: string,
   now: Date = new Date(),
+  // updatedAt of the text the approver was shown ("" when it had none).
+  shownVersion?: string,
 ): Promise<{ publishAt: string }> {
   const db = database();
   const articleRef = db.collection("articles").doc(id);
   const lockRef = db.doc(SCHEDULE_LOCK_PATH);
 
+  let previousAttempt: Date | null = null;
   const slot = await db.runTransaction(async (tx) => {
     await tx.get(lockRef);
     const article = await tx.get(articleRef);
     if (!article.exists) throw new FormError("Makale bulunamadı");
-    if (article.data()?.status !== "pending") {
+    const data = article.data()!;
+    if (
+      previousAttempt &&
+      data.status === "scheduled" &&
+      isoDate(data.publishAt) === previousAttempt.toISOString()
+    ) {
+      return previousAttempt;
+    }
+    if (data.status !== "pending") {
       throw new FormError("Bu makale artık onay bekleyen durumda değil");
+    }
+    if (shownVersion !== undefined && (isoDate(data.updatedAt) ?? "") !== shownVersion) {
+      throw new FormError(
+        "Makale siz incelerken değiştirildi. Sayfayı yenileyip yeni metni inceleyin.",
+      );
     }
     const scheduledSnap = await tx.get(
       db.collection("articles").where("status", "==", "scheduled"),
@@ -50,6 +70,7 @@ export async function approveArticle(
       updatedAt: FieldValue.serverTimestamp(),
     });
     tx.set(lockRef, { updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    previousAttempt = chosen;
     return chosen;
   });
 
@@ -62,9 +83,11 @@ export async function rejectArticle(id: string, note: string): Promise<void> {
   const ref = db.collection("articles").doc(id);
   // Browsers submit line breaks as CRLF but count them as one character.
   const trimmed = (note ?? "").replace(/\r\n?/g, "\n").trim().slice(0, REVIEW_NOTE_MAX);
+  let attempted = false;
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new FormError("Makale bulunamadı");
+    if (attempted && snap.data()?.status === "rejected") return;
     if (snap.data()?.status !== "pending") {
       throw new FormError("Bu makale artık onay bekleyen durumda değil");
     }
@@ -73,6 +96,7 @@ export async function rejectArticle(id: string, note: string): Promise<void> {
       reviewNote: trimmed ? trimmed : FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    attempted = true;
   });
 }
 
@@ -83,10 +107,12 @@ export async function unscheduleArticle(
 ): Promise<void> {
   const db = database();
   const ref = db.collection("articles").doc(id);
+  let attempted = false;
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new FormError("Makale bulunamadı");
     const data = snap.data()!;
+    if (attempted && data.status === "pending") return;
     const iso = isoDate(data.publishAt);
     if (data.status !== "scheduled") {
       throw new FormError("Bu makale planlanmış durumda değil");
@@ -102,5 +128,6 @@ export async function unscheduleArticle(
       approvedAt: FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    attempted = true;
   });
 }
