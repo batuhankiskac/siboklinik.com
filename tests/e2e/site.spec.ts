@@ -539,3 +539,58 @@ test("BH-57: çerez paneli tarayıcının geri düğmesiyle kapanır", async ({ 
   await page.getByRole("button", { name: "Reddet" }).click();
   await expect(page.getByRole("button", { name: "Çerez tercihleri" })).not.toBeFocused();
 });
+
+test("BH-62: çerez paneli açıkken arkadaki menü açılamaz", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/iletisim");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  await page.getByRole("button", { name: "Çerez tercihleri" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  const menu = page.locator('button[aria-label="Menü"]');
+  const box = (await menu.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("dialog").getByRole("button", { name: "Kapat" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Çerez tercihleri" })).toBeFocused();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+});
+
+test("BH-63: adres zaten o bölümdeyken bölüm bağlantısı yeniden kaydırır", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reddet" }).click();
+  const top = () =>
+    page.locator("#nedir").evaluate((element) => Math.abs(element.getBoundingClientRect().top));
+  const open = async () => {
+    await page.getByRole("button", { name: "Menü" }).click();
+    await page.getByRole("navigation", { name: "Ana menü" }).getByText("SIBO Nedir?").click();
+  };
+  await open();
+  await expect(page).toHaveURL(/#nedir$/);
+  await expect.poll(top).toBeLessThan(200);
+  await page.evaluate(() => window.scrollTo({ top: 3000, behavior: "instant" }));
+  await expect.poll(top).toBeGreaterThan(1000);
+  await open();
+  await expect.poll(top).toBeLessThan(200);
+});
+
+test("BH-64: büyütülmüş yazıda düğmeler ekrandan taşmaz", async ({ playwright, baseURL }) => {
+  const browser = await playwright.chromium.launch({
+    args: ["--blink-settings=defaultFontSize=24"],
+  });
+  const page = await browser.newPage({ baseURL, viewport: { width: 360, height: 740 } });
+  for (const path of ["/", "/iletisim"]) {
+    await page.goto(path);
+    const right = await page.evaluate(() =>
+      Math.max(
+        ...[...document.querySelectorAll("main a, footer a")].map(
+          (element) => element.getBoundingClientRect().right,
+        ),
+      ),
+    );
+    expect(right, path).toBeLessThanOrEqual(360);
+  }
+  await browser.close();
+});

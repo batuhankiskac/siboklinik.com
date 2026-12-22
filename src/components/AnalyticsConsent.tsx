@@ -84,13 +84,7 @@ export default function AnalyticsConsent() {
   const panelRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
-  // Paneli kapatır ve odağı paneli açan öğeye geri verir.
-  const closePanel = useCallback(() => {
-    setShowPreferences(false);
-    const target = returnFocusRef.current;
-    returnFocusRef.current = null;
-    if (target?.isConnected) target.focus();
-  }, []);
+  const closePanel = useCallback(() => setShowPreferences(false), []);
 
   useEffect(() => {
     const open = () => {
@@ -114,11 +108,27 @@ export default function AnalyticsConsent() {
     return () => window.removeEventListener("popstate", close);
   }, []);
 
-  // Panel açılınca odak içindeki ilk düğmeye (Kapat) taşınır.
+  // Panel açılınca odak içindeki ilk düğmeye (Kapat) taşınır ve sayfanın geri
+  // kalanı etkisizleşir; kapanınca odak paneli açan öğeye döner.
   useEffect(() => {
-    if (showPreferences) {
-      panelRef.current?.querySelector<HTMLElement>("button")?.focus();
-    }
+    const panel = panelRef.current;
+    if (!showPreferences || !panel) return;
+    const inertSiblings = Array.from(panel.parentElement?.children ?? []).filter(
+      (sibling): sibling is HTMLElement =>
+        sibling !== panel && sibling instanceof HTMLElement && !sibling.inert,
+    );
+    inertSiblings.forEach((sibling) => {
+      sibling.inert = true;
+    });
+    panel.querySelector<HTMLElement>("button")?.focus();
+    return () => {
+      inertSiblings.forEach((sibling) => {
+        sibling.inert = false;
+      });
+      const target = returnFocusRef.current;
+      returnFocusRef.current = null;
+      if (target?.isConnected) target.focus();
+    };
   }, [showPreferences]);
 
   // Modal panelde Escape ile kapanır ve Tab odağı panel içinde döngüye girer.

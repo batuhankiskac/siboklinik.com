@@ -52,6 +52,23 @@ export default function Header() {
     return () => window.removeEventListener("popstate", closeMenu);
   }, [closeMenu]);
 
+  // Next.js does not scroll for a link to the section already in the address.
+  useEffect(() => {
+    const handleClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>("a[href*='#']")
+          : null;
+      if (!link || !link.hash || link.href !== window.location.href) return;
+      document.getElementById(decodeURIComponent(link.hash.slice(1)))?.scrollIntoView();
+    };
+    document.addEventListener("click", handleClick);
+    return () => document.removeEventListener("click", handleClick);
+  }, []);
+
   // Kaydırma durumu data-scrolled ile işaretlenir; React yeniden çizmez.
   useEffect(() => {
     const header = headerRef.current;

@@ -77,6 +77,12 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-56 | `onay.module.css`, `ArticlePreview.module.css` | BND | medium | since BH-43 and BH-49, a pending article with a table or a long code line made the approval card wider than the screen, with the rest out of reach | fixed | `bughunt-r13`, browser check |
 | BH-57 | `AnalyticsConsent.tsx` | STATE | low | the open cookie dialog stayed over the previous page after Back, and the choice then jumped to the footer | fixed | `e2e/site.spec.ts` |
 | BH-58 | `src/lib/validation.ts` | ERR | low | an empty image file was refused with the "5 MB" message | fixed | `uploads.test.ts` |
+| BH-59 | `DeleteContentForm.tsx`, `SubmitButton.tsx` | CONC | high | on a slow connection, pressing "Sil" before the page was ready deleted the record without asking | fixed | `bughunt-r15`, browser check |
+| BH-60 | `AdminActionForm.tsx`, `SubmitButton.tsx` | CONC | medium | saving before the page was ready reloaded it and lost the typed text | fixed | `bughunt-r15`, browser check |
+| BH-61 | `ApprovalActions.tsx`, `SubmitButton.tsx` | CONC | low | a double press on "Onayla" before the page was ready hid the publication date | fixed | `bughunt-r15`, browser check |
+| BH-62 | `AnalyticsConsent.tsx` | STATE | medium | the menu could be opened behind the cookie dialog, after which the dialog did not respond | fixed | `e2e/site.spec.ts` |
+| BH-63 | `Header.tsx` | STATE | low | "SIBO Nedir?" did nothing when the address already pointed to that section | fixed | `e2e/site.spec.ts` |
+| BH-64 | `button.module.css` | BND | low | with enlarged text the phone button ran off a phone screen | fixed | `e2e/site.spec.ts` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |

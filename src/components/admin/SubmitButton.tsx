@@ -1,6 +1,9 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
+
+const subscribe = () => () => {};
 
 interface SubmitButtonProps {
   children: React.ReactNode;
@@ -20,13 +23,17 @@ export default function SubmitButton({
   pending: pendingOverride,
   disabled = false,
 }: SubmitButtonProps) {
+  // Disabled in the server HTML. A submit before React is ready would skip the
+  // confirmation (React replays it afterwards) or lose the typed text (the
+  // browser sends the form itself).
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const status = useFormStatus();
   const pending = pendingOverride ?? status.pending;
 
   return (
     <button
       type="submit"
-      disabled={pending || disabled}
+      disabled={!ready || pending || disabled}
       className={className}
       onClick={(event) => {
         if (confirmMessage && !window.confirm(confirmMessage)) {

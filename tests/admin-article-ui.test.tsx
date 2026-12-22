@@ -243,8 +243,8 @@ describe("AC14 /admin/makaleler/onay", () => {
     expect(out).toContain("Onayla");
     expect(out).toContain("Reddet");
     expect(out).not.toContain("<textarea");
-    // Not disabled before any submission.
-    expect(out).not.toMatch(/<button[^>]*disabled/);
+    // Not disabled before any submission; submit buttons wait for the page (BH-61).
+    expect(out).not.toMatch(/<button type="button"[^>]*disabled/);
   });
 
   it("action buttons are at least 44px tall and stack on narrow screens (CSS)", () => {
