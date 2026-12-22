@@ -85,6 +85,10 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-64 | `button.module.css` | BND | low | with enlarged text the phone button ran off a phone screen | fixed | `e2e/site.spec.ts` |
 | BH-65 | `src/app/api/session/route.ts`, `src/lib/read-limited.ts` | RES | medium | the request body had no size limit (same class as BH-26) | fixed | `session-route.test.ts` |
 | BH-66 | `src/app/(site)/belirtiler/[id]` | RES | medium | each unknown symptom address was rendered and kept as a page of its own; they now share the general 404 page | fixed | `e2e/site.spec.ts` |
+| BH-67 | `AdminActionForm.tsx`, `src/lib/use-ready.ts` | CONC | high | text typed into an edit form before the page was ready was replaced by the stored text and the save still reported success (rest of BH-60) | fixed | `bughunt-r16`, browser check |
+| BH-68 | `LoginForm.tsx` | CONC | medium | an email and password filled in before the page was ready were sent empty or cleared | fixed | `bughunt-r16`, browser check |
+| BH-69 | `next.config.ts` images | RES | low | video thumbnails were optimized and kept again for every extra query string; disk use had no fixed limit | fixed | `bughunt-r16` |
+| BH-70 | `globals.css`, `ContactSection`, `iletisim` | BND | low | with text at 200% the phone number and long words still ran off a phone screen (rest of BH-64) | fixed | `e2e/site.spec.ts` BH-64 |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -143,3 +147,4 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 13 | two blind reviews: admin panel in the browser; SEO output, CSP, consent, headers x STATE/BND/ERR/CONTRACT | 9 | 7 | 2 | 0 |
 | 14 | fresh review of rounds 10-13 in the browser x STATE/BND/ERR | 3 | 3 | 0 | 0 |
 | 15 | two blind reviews: slow connections and pages not ready yet; unusual requests and freshness after admin changes x CONC/STATE/RES/BND | 10 | 8 | 2 | 1 |
+| 16 | review of the round 14-15 fixes; the same classes elsewhere (controls used before the page is ready, unbounded work) x CONC/RES/BND | 4 | 4 | 0 | 1 |

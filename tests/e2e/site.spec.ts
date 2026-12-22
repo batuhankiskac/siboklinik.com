@@ -578,10 +578,10 @@ test("BH-63: adres zaten o bölümdeyken bölüm bağlantısı yeniden kaydırı
 
 test("BH-64: büyütülmüş yazıda düğmeler ekrandan taşmaz", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({
-    args: ["--blink-settings=defaultFontSize=24"],
+    args: ["--blink-settings=defaultFontSize=32"],
   });
   const page = await browser.newPage({ baseURL, viewport: { width: 360, height: 740 } });
-  for (const path of ["/", "/iletisim"]) {
+  for (const path of ["/", "/iletisim", "/belirtiler/siskinlik"]) {
     await page.goto(path);
     const right = await page.evaluate(() =>
       Math.max(

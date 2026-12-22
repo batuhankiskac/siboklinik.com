@@ -45,6 +45,13 @@
   transition: background-size var(--dur-base) var(--ease-out);
 }
 
+/* Only reached with enlarged text (see button.module.css). */
+@media (max-width: 19.9em) {
+  .phone {
+    white-space: normal;
+  }
+}
+
 .phone:hover {
   background-size: 100% 2px;
 }

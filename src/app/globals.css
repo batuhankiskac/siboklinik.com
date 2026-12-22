@@ -271,3 +271,11 @@ p {
     animation: none !important;
   }
 }
+
+/* Only reached with enlarged text (em is the visitor's own font size here, a
+   320px phone has 20em): long words break instead of leaving the screen. */
+@media (max-width: 19.9em) {
+  body {
+    overflow-wrap: anywhere;
+  }
+}

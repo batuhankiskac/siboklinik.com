@@ -65,14 +65,21 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [60, 75],
+    // The default is half of the free disk space of the shared hosting.
+    maximumDiskCacheSize: 500_000_000,
     remotePatterns: [
       {
         protocol: "https",
         hostname: "firebasestorage.googleapis.com",
         pathname: firebaseStoragePathname,
       },
-      { protocol: "https", hostname: "img.youtube.com" },
-      { protocol: "https", hostname: "i.ytimg.com" },
+      // Video thumbnails always use this address (src/lib/youtube.ts).
+      {
+        protocol: "https",
+        hostname: "img.youtube.com",
+        pathname: "/vi/*/hqdefault.jpg",
+        search: "",
+      },
     ],
   },
   async headers() {

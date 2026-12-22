@@ -3,9 +3,10 @@
 import { FirebaseError } from "firebase/app";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ADMIN_HOME } from "@/data/navigation";
 import { auth } from "@/firebase/config";
+import { useReady } from "@/lib/use-ready";
 import styles from "./page.module.css";
 
 function authErrorMessage(error: unknown): string {
@@ -36,8 +37,9 @@ async function sessionError(response: Response): Promise<string> {
 }
 
 export default function LoginForm() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const ready = useReady();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
@@ -51,6 +53,9 @@ export default function LoginForm() {
       return;
     }
 
+    // Read from the inputs: they may be filled before React is ready.
+    const email = emailRef.current?.value ?? "";
+    const password = passwordRef.current?.value ?? "";
     setSubmitting(true);
     try {
       const credential = await signInWithEmailAndPassword(auth, email, password);
@@ -84,8 +89,7 @@ export default function LoginForm() {
           type="email"
           id="email"
           autoComplete="username"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          ref={emailRef}
           required
           className={styles.input}
         />
@@ -96,8 +100,7 @@ export default function LoginForm() {
           type="password"
           id="password"
           autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          ref={passwordRef}
           required
           className={styles.input}
         />
@@ -107,7 +110,7 @@ export default function LoginForm() {
           {error}
         </p>
       )}
-      <button type="submit" className={styles.button} disabled={submitting}>
+      <button type="submit" className={styles.button} disabled={!ready || submitting}>
         {submitting ? "Giriş yapılıyor..." : "Giriş Yap"}
       </button>
     </form>

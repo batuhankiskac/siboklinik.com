@@ -1,9 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
-
-const subscribe = () => () => {};
+import { useReady } from "@/lib/use-ready";
 
 interface SubmitButtonProps {
   children: React.ReactNode;
@@ -26,7 +24,7 @@ export default function SubmitButton({
   // Disabled in the server HTML. A submit before React is ready would skip the
   // confirmation (React replays it afterwards) or lose the typed text (the
   // browser sends the form itself).
-  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  const ready = useReady();
   const status = useFormStatus();
   const pending = pendingOverride ?? status.pending;
 

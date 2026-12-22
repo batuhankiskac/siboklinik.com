@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "@/app/admin/actions";
 import { guardAction } from "@/lib/guard-action";
+import { useReady } from "@/lib/use-ready";
 import { IMAGE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from "@/lib/validation";
 import SubmitButton from "./SubmitButton";
 import styles from "./AdminForm.module.css";
@@ -19,6 +20,7 @@ export default function AdminActionForm({
   children,
 }: AdminActionFormProps) {
   const [state, formAction, pending] = useActionState(guardAction(action), {});
+  const ready = useReady();
   const [clientError, setClientError] = useState<string | null>(null);
   const error = clientError ?? state.error;
 
@@ -39,7 +41,11 @@ export default function AdminActionForm({
 
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
-      {children}
+      {/* React resets text areas to the stored text when it takes over the page;
+          text typed before that would be lost without a message. */}
+      <fieldset disabled={!ready} className={styles.fields}>
+        {children}
+      </fieldset>
       {error && (
         <p className={styles.error} role="alert">
           {error}
