@@ -20,6 +20,7 @@ export default async function EditArticlePage({
       title="Makaleyi Düzenle"
       action={updateArticle.bind(null, id)}
       submitLabel="Güncelle"
+      isEdit
     >
       <ArticleFields article={article} />
     </AdminForm>

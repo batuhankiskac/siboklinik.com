@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { FormState } from "@/app/admin/actions";
 import { guardAction } from "@/lib/guard-action";
 import { useReady } from "@/lib/use-ready";
@@ -11,16 +11,19 @@ import styles from "./AdminForm.module.css";
 interface AdminActionFormProps {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   submitLabel: string;
+  // Edit forms: after Back the browser would refill old typed text next to the
+  // fresh `version` field and so hide a change somebody else made meanwhile.
+  isEdit?: boolean;
   children: React.ReactNode;
 }
 
 export default function AdminActionForm({
   action,
   submitLabel,
+  isEdit = false,
   children,
 }: AdminActionFormProps) {
   const [state, formAction, pending] = useActionState(guardAction(action), {});
-  const recordId = useRef<string | null>(null);
   const ready = useReady();
   const [clientError, setClientError] = useState<string | null>(null);
   const error = clientError ?? state.error;
@@ -36,14 +39,16 @@ export default function AdminActionForm({
       setClientError(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }
-    recordId.current ??= crypto.randomUUID().replaceAll("-", "").slice(0, 20);
-    formData.set("recordId", recordId.current);
     setClientError(null);
     startTransition(() => formAction(formData));
   };
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
+    <form
+      onSubmit={handleSubmit}
+      autoComplete={isEdit ? "off" : undefined}
+      className={styles.form}
+    >
       {/* React resets text areas to the stored text when it takes over the page;
           text typed before that would be lost without a message. `inert` and not
           `disabled`: browsers do not restore disabled fields after Back. */}

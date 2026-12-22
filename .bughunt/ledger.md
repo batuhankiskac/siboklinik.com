@@ -98,9 +98,14 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | BH-77 | `ApprovalActions.tsx` | STATE | low | an old approve error hid the message of a later reject | fixed | browser check |
 | BH-78 | `AdminActionForm.tsx` | STATE | medium | side effect of BH-67: Back no longer restored the text typed into a form | fixed | `bughunt-r16`, browser check |
 | BH-79 | `article-approval.ts` | CONC | low | side effect of BH-75: of two rejects at the same moment, one could lose its note and still report success | fixed | `lost-answer` |
-| BH-80 | `AdminActionForm.tsx`, `content-admin.ts` | ERR | medium | saving again after the connection dropped created a second public article | fixed | `lost-answer`, browser check |
+| BH-80 | `AdminActionForm.tsx`, `content-admin.ts` | ERR | low | saving again after the connection dropped creates a second article | accepted: the round 18 fix could lose text (BH-83, BH-84) and was removed; the duplicate is visible in the list and can be deleted | `lost-answer` |
 | BH-81 | `content-admin.ts`, edit forms | CONC | medium | with one record open twice, the later save silently put back the text the earlier one had changed | fixed | `lost-answer`, browser check |
 | BH-82 | `article-approval.ts`, `ApprovalActions.tsx` | CONC | low | same as BH-76 for "Reddet" | fixed | `lost-answer` |
+| BH-83 | `content-admin.ts` | ERR | medium | side effect of BH-80: a refused second save of a new record was reported as success | fixed (BH-80 fix removed) | `lost-answer`, browser check |
+| BH-84 | `content-admin.ts` | CONC | medium | side effect of BH-80: saving a new record again overwrote a later edit of it, and the first image stayed behind | fixed (BH-80 fix removed) | `lost-answer`, browser check |
+| BH-85 | edit forms, `AdminActionForm.tsx` | STATE | medium | after Back the browser refilled old typed text and the check of BH-81 did not notice another change | fixed: edit forms show the stored text after Back | `bughunt-r19`, browser check |
+| BH-86 | `content-admin.ts` | CONTRACT | low | the check of BH-81 refused unchanged texts stored without sources or with other line breaks | fixed | `lost-answer` |
+| BH-87 | `content-admin.ts` | CONTRACT | low | the message of BH-81 blamed somebody else for the user's own unanswered save | fixed (wording) | `lost-answer` |
 | R-01 | `/makaleler/%E0%A4%A` | BND | - | malformed percent-encoding returns 500 | rejected (raised inside the framework before app code) | - |
 | R-02 | public lists during a Firestore outage | STATE | - | empty or error page cached | rejected (the data cache keeps serving the last value; checked on a production build) | - |
 | R-03 | `text.ts`, `markdown-media.ts` regexes | PERF | - | quadratic time on hostile input | rejected (under 0.5 s for 20 KB; only admin content) | - |
@@ -164,3 +169,6 @@ An earlier light round (2026-12-03) left no ledger; its fixes are in the git log
 | 16 | review of the round 14-15 fixes; the same classes elsewhere (controls used before the page is ready, unbounded work) x CONC/RES/BND | 4 | 4 | 0 | 1 |
 | 17 | two blind reviews: two admins at once and half-finished writes; static data, structured data, links and scripts x CONC/ERR/CONTRACT | 10 | 7 | 2 | 0 |
 | 18 | review of the round 16-17 fixes; the same classes elsewhere (lost answers, acting on something not shown) x STATE/CONC/ERR | 5 | 5 | 0 | 0 |
+| 19 | review of the round 18 fixes x STATE/CONC/ERR (a second review, deploying over the running version and the real Firestore client, was cut off and gave no result) | 6 | 6 | 0 | 0 |
+
+Rounds 11-19 went past the original limit of 10 on request. Final state: 86 fixed, BH-80 accepted, R-01 to R-28 rejected, accepted or passed to the owner.

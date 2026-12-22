@@ -20,6 +20,7 @@ export default async function EditServicePage({
       title="Hizmeti Düzenle"
       action={updateService.bind(null, id)}
       submitLabel="Güncelle"
+      isEdit
     >
       <ServiceFields service={service} />
     </AdminForm>

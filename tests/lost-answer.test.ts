@@ -179,15 +179,55 @@ describe("actions on something else than what was shown", () => {
     await expect(rejectArticle("a", "Kaynak ekleyin")).rejects.toThrow("artık onay bekleyen");
   });
 
-  it("BH-80 saving a new record again from the same form keeps one record", async () => {
-    const recordId = "0123456789abcdef0123";
+  // BH-80 is accepted: a retry after a lost answer may add a second record, which
+  // is visible and can be deleted. Reusing the first one lost text (BH-83, BH-84).
+  const recordId = "0123456789abcdef0123";
+
+  it("BH-83 a refused retry of a new record is reported, although the first try was stored", async () => {
     await expect(
       saveContent(articleCollection, null, form({ recordId }, false)),
     ).rejects.toThrow("SAVED");
+    setFails = "refused";
+    const result = await saveContent(
+      articleCollection,
+      null,
+      form({ recordId, content: "Düzeltilmiş" }, false),
+    );
+    expect(result.error).toBeTruthy();
+  });
+
+  it("BH-84 saving a new record again never overwrites a later edit of the first", async () => {
     await expect(
-      saveContent(articleCollection, null, form({ recordId, summary: "Düzeltildi" }, false)),
+      saveContent(articleCollection, null, form({ recordId })),
     ).rejects.toThrow("SAVED");
-    expect([...store.values()]).toEqual([expect.objectContaining({ summary: "Düzeltildi" })]);
+    const [first] = store.keys();
+    store.set(first, { ...store.get(first), content: "Sonradan düzeltildi", status: "scheduled" });
+    await expect(
+      saveContent(articleCollection, null, form({ recordId })),
+    ).rejects.toThrow("SAVED");
+    expect(store.get(first)).toMatchObject({ content: "Sonradan düzeltildi", status: "scheduled" });
+  });
+
+  it.each([
+    ["without a citations field", { content: "Metin" }],
+    ["with other line breaks and spaces", { content: "Metin\r\nikinci ", citations: [] }],
+  ])("BH-86 a stored text %s still counts as the same text", async (_name, stored) => {
+    store.set("articles/a", { title: "Başlık", summary: "Özet", ...stored, updatedAt: NOW_TS() });
+    const content = stored.content.trim().replace("\r\n", "\n");
+    await expect(
+      saveContent(articleCollection, "a", form({ version: OTHER, content })),
+    ).rejects.toThrow("SAVED");
+    expect(store.get("articles/a")).toMatchObject(NEW);
+  });
+
+  it("BH-87 the conflict message does not blame somebody else", async () => {
+    store.set("articles/a", { title: "Başlık", summary: "Özet", content: "Metin", updatedAt: NOW_TS() });
+    const result = await saveContent(
+      articleCollection,
+      "a",
+      form({ version: OTHER, content: "Metin ve ek" }, false),
+    );
+    expect(result.error).toContain("yanıtı ulaşmayan kendi kaydınız");
   });
 
   it("BH-81 refuses an edit of a text that was changed meanwhile", async () => {

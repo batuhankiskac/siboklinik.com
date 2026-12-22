@@ -106,6 +106,13 @@ async function slugsMovedByDelete(
   }
 }
 
+// Text as the edit form shows it: a missing field is empty, line breaks and outer
+// spaces do not count.
+function shownText(value: unknown): string {
+  const text = Array.isArray(value) ? value.join("\n") : String(value ?? "");
+  return text.replace(/\r\n?/g, "\n").trim();
+}
+
 // Two people can have the same edit form open. Saving the older one would put
 // back every text the other has changed, so it is refused. A repeated save that
 // finds its own text is not a conflict.
@@ -113,21 +120,12 @@ function assertNotChangedMeanwhile(data: DocumentData, fields: DocumentData, for
   const version = formData.get("version");
   if (typeof version !== "string" || version === (isoDate(data.updatedAt) ?? "")) return;
   const sameText = Object.entries(fields).every(
-    ([key, value]) => JSON.stringify(data[key]) === JSON.stringify(value),
+    ([key, value]) => shownText(data[key]) === shownText(value),
   );
   if (sameText) return;
   throw new FormError(
-    "Bu kayıt siz düzenlerken değiştirildi. Yazdıklarınızı kopyalayın, sayfayı yenileyin ve değişikliğinizi yeni metin üzerinde yapın.",
+    "Bu kayıt siz düzenlerken değiştirildi (başka biri ya da yanıtı ulaşmayan kendi kaydınız). Yazdıklarınızı kopyalayın, sayfayı yenileyin ve değişikliğinizi yeni metin üzerinde yapın.",
   );
-}
-
-// Id chosen once by an open "new record" form (AdminActionForm.tsx): saving again
-// after a lost answer then writes the same record instead of a second one.
-function newReference(collectionRef: CollectionReference, formData: FormData) {
-  const recordId = formData.get("recordId");
-  return typeof recordId === "string" && /^[0-9a-f]{20}$/.test(recordId)
-    ? collectionRef.doc(recordId)
-    : collectionRef.doc();
 }
 
 function errorState(error: unknown): FormState {
@@ -191,7 +189,7 @@ export async function saveContent(
         });
       } else {
         const slug = config.stableSlug ? slugify(String(fields.title ?? "")) : "";
-        const reference = newReference(collectionRef, formData);
+        const reference = collectionRef.doc();
         try {
           await reference.set({
             ...fields,

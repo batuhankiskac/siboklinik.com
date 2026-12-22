@@ -10,6 +10,7 @@ interface AdminFormProps {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   children: React.ReactNode;
   submitLabel: string;
+  isEdit?: boolean;
 }
 
 export function AdminForm({
@@ -17,11 +18,12 @@ export function AdminForm({
   action,
   children,
   submitLabel,
+  isEdit,
 }: AdminFormProps) {
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>{title}</h1>
-      <AdminActionForm action={action} submitLabel={submitLabel}>
+      <AdminActionForm action={action} submitLabel={submitLabel} isEdit={isEdit}>
         {children}
       </AdminActionForm>
     </div>
