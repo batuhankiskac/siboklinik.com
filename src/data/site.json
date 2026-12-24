@@ -25,7 +25,7 @@
     },
     "mapEmbedUrl": "https://maps.google.com/maps?q=Zuhuratbaba,+Haksever+Sk.+Paşa+iş+merkezi+No:2+Daire:14,+34147+Bakırköy/İstanbul&t=&z=15&ie=UTF8&iwloc=&output=embed",
     "mapsLink": "https://maps.google.com/maps?q=Zuhuratbaba,+Haksever+Sk.+Paşa+İş+Merkezi+No:2+Daire:14,+34147+Bakırköy/İstanbul",
-    "workingHours": "Pazartesi - Cumartesi: 09:00 - 18:00"
+    "workingHours": "Pazartesi - Cuma: 09:30 - 19:00, Cumartesi: 10:00 - 16:00"
   },
   "seo": {
     "home": {
@@ -270,7 +270,7 @@
           },
           {
             "title": "Çalışma Saatleri",
-            "text": "Pazartesi - Cumartesi: 09:00 - 18:00"
+            "text": "Pazartesi - Cuma: 09:30 - 19:00, Cumartesi: 10:00 - 16:00"
           }
         ],
         "ctas": [

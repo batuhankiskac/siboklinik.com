@@ -8,14 +8,22 @@ import { SITE_URL } from "@/lib/site";
 // sayfaları kliniği tekrar tanımlamadan bu kimliğe başvurur.
 export const CLINIC_ID = `${SITE_URL}/#clinic`;
 
-// Muayenehane saatleri: sitede görünen "Pazartesi - Cumartesi: 09:00 - 18:00"
+// Muayenehane saatleri: sitede görünen "Pazartesi - Cuma: 09:30 - 19:00, Cumartesi: 10:00 - 16:00"
 // metniyle (contact.json workingHours) aynıdır.
-export const OPENING_HOURS = {
-  "@type": "OpeningHoursSpecification",
-  dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-  opens: "09:00",
-  closes: "18:00",
-};
+export const OPENING_HOURS = [
+  {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    opens: "09:30",
+    closes: "19:00",
+  },
+  {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Saturday"],
+    opens: "10:00",
+    closes: "16:00",
+  },
+];
 
 export const MAP_URL = contactData.mapsLink;
 
