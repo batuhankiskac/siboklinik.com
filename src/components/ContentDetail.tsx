@@ -35,6 +35,8 @@ interface ContentDetailProps {
   related?: { href: string; title: string }[];
   // Makalenin konusuna ait hizmet sayfası (data/service-links.ts).
   service?: { href: string; title: string } | null;
+  // Service page: links to other service pages.
+  moreServices?: { href: string; title: string }[];
   // Hizmet sayfası: başlık altında hızlı arama/WhatsApp satırı gösterilir ve
   // WhatsApp mesajına hizmet adı eklenir.
   isService?: boolean;
@@ -55,6 +57,7 @@ export default function ContentDetail({
   schema,
   related = [],
   service = null,
+  moreServices = [],
   isService = false,
   linkSisters = false,
 }: ContentDetailProps) {
@@ -242,6 +245,20 @@ export default function ContentDetail({
               </h2>
               <ul className={styles.relatedList}>
                 {related.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href}>{item.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          {moreServices.length > 0 && (
+            <nav className={styles.related} aria-labelledby="more-services">
+              <h2 id="more-services" className={styles.citationsTitle}>
+                Diğer hizmetler
+              </h2>
+              <ul className={styles.relatedList}>
+                {moreServices.map((item) => (
                   <li key={item.href}>
                     <Link href={item.href}>{item.title}</Link>
                   </li>

@@ -10,7 +10,7 @@ import {
   resolveArticleParam,
 } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
-import { relatedArticles } from "@/lib/related";
+import { linkedArticles } from "@/lib/related";
 import { serviceLinkFor } from "@/data/service-links";
 import { articleSchema } from "@/lib/schema";
 import { servicePath } from "@/lib/services";
@@ -56,7 +56,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
   const article = await getArticle(resolved.id);
   if (!article) notFound();
   const path = articlePath(resolved);
-  const related = relatedArticles(article, await getArticles()).map((item) => ({
+  const related = linkedArticles(article, await getArticles()).map((item) => ({
     href: articlePath(item),
     title: item.title,
   }));

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import ContentDetail from "@/components/ContentDetail";
-import { resolveServiceParam, servicePath } from "@/lib/content";
+import { getServices, resolveServiceParam, servicePath } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
+import { otherServices } from "@/lib/related";
 import { serviceSchema } from "@/lib/schema";
 import { excerpt } from "@/lib/text";
 
@@ -62,6 +63,10 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         updatedAt: service.updatedAt,
       })}
       markdown={service.description}
+      moreServices={otherServices(service, await getServices()).map((item) => ({
+        href: servicePath(item),
+        title: item.title,
+      }))}
     />
   );
 }
