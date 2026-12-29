@@ -54,7 +54,7 @@ export default function TreatmentSection({
         </div>
         <div className={styles.more} data-reveal>
 
-          <Link href="/hizmetler" className={styles.moreButton}>
+          <Link prefetch={false} href="/hizmetler" className={styles.moreButton}>
             Tanı ve tedavi yöntemlerinin ayrıntıları
             <ArrowIcon className={buttonStyles.icon} />
           </Link>

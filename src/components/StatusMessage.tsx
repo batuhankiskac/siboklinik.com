@@ -26,7 +26,7 @@ export default function StatusMessage({
       <h1 className={styles.title}>{title}</h1>
       <p className={styles.message}>{message}</p>
       {"href" in action ? (
-        <Link href={action.href} className={styles.action}>
+        <Link prefetch={false} href={action.href} className={styles.action}>
           {actionLabel}
           <ArrowIcon className={buttonStyles.icon} />
         </Link>

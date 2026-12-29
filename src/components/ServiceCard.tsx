@@ -10,6 +10,7 @@ import styles from "./ServiceCard.module.css";
 export default function ServiceCard({ service }: { service: Service }) {
   return (
     <Link
+      prefetch={false}
       href={servicePath(service)}
       className={styles.card}
       aria-label={`${service.title} hizmetini incele`}

@@ -71,7 +71,7 @@ export default function ContentDetail({
       )}
       <article>
         <header className={styles.header}>
-          <Link href={backHref} className={styles.backLink}>
+          <Link prefetch={false} href={backHref} className={styles.backLink}>
             ← {backLabel}
           </Link>
           {eyebrow && (
@@ -147,7 +147,7 @@ export default function ContentDetail({
                   const internal = href ? sitePath(href) : null;
                   if (internal) {
                     return (
-                      <Link href={internal} {...props}>
+                      <Link prefetch={false} href={internal} {...props}>
                         {children}
                       </Link>
                     );
@@ -234,7 +234,7 @@ export default function ContentDetail({
               </h2>
               <p>
                 Bu konudaki değerlendirme ve uygulama süreci hakkında bilgi için:{" "}
-                <Link href={service.href}>{service.title}</Link>
+                <Link prefetch={false} href={service.href}>{service.title}</Link>
               </p>
             </aside>
           )}
@@ -246,7 +246,7 @@ export default function ContentDetail({
               <ul className={styles.relatedList}>
                 {related.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href}>{item.title}</Link>
+                    <Link prefetch={false} href={item.href}>{item.title}</Link>
                   </li>
                 ))}
               </ul>
@@ -260,7 +260,7 @@ export default function ContentDetail({
               <ul className={styles.relatedList}>
                 {moreServices.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href}>{item.title}</Link>
+                    <Link prefetch={false} href={item.href}>{item.title}</Link>
                   </li>
                 ))}
               </ul>
@@ -276,7 +276,7 @@ export default function ContentDetail({
           </section>
 
           <div className={styles.end}>
-            <Link href={backHref} className={styles.endLink}>
+            <Link prefetch={false} href={backHref} className={styles.endLink}>
               ← {backLabel}
             </Link>
           </div>

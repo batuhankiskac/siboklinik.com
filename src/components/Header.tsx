@@ -161,6 +161,7 @@ export default function Header() {
         >
           {primaryNavigationLinks.map((link, index) => (
             <Link
+              prefetch={false}
               key={link.href}
               href={link.href}
               className={styles.navLink}

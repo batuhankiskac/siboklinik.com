@@ -34,7 +34,7 @@ export default function SymptomCards({ section }: SymptomCardsProps) {
               data-reveal
               style={{ "--i": index % 4 } as CSSProperties}
             >
-              <Link href={item.href ?? "#"} className={styles.card}>
+              <Link prefetch={false} href={item.href ?? "#"} className={styles.card}>
                 <span className={styles.index} aria-hidden="true">
                   {String(index + 1).padStart(2, "0")}
                 </span>
